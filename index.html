@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Kale Oyunu - Bağlantı Testi</title>
+<style>
+  body{margin:0;min-height:100vh;background:#14202e;color:#fff;font-family:system-ui,sans-serif;text-align:center;padding:24px;box-sizing:border-box}
+  button{font-size:28px;padding:32px 48px;border:0;border-radius:16px;color:#fff;margin-top:24px}
+  .kart{display:inline-block;margin:12px;padding:24px 32px;border-radius:16px;font-size:24px;min-width:180px}
+  #durum{font-size:20px}
+</style>
+</head>
+<body>
+<h1>Kale Oyunu: Bağlantı Testi</h1>
+<p id="durum">Bağlanılıyor...</p>
+<div id="alan"></div>
+<script src="playroom.js"></script>
+<script>
+const durum = document.getElementById('durum');
+const alan = document.getElementById('alan');
+const oyuncular = [];
+
+async function basla() {
+  if (!window.Playroom) throw new Error('playroom.js yüklenemedi');
+  const { insertCoin, onPlayerJoin, myPlayer, isStreamScreen } = Playroom;
+  await insertCoin({ streamMode: true, maxPlayersPerRoom: 4 });
+  const ekran = isStreamScreen();
+
+  onPlayerJoin(p => {
+    oyuncular.push(p);
+    p.onQuit(() => oyuncular.splice(oyuncular.indexOf(p), 1));
+  });
+
+  if (ekran) {
+    // Sunum ekranı: bağlı oyuncuları canlı gösterir
+    setInterval(() => {
+      durum.textContent = 'Sunum ekranı. Bağlı oyuncu: ' + oyuncular.length;
+      alan.replaceChildren(...oyuncular.map(p => {
+        const d = document.createElement('div');
+        d.className = 'kart';
+        const profil = p.getProfile();
+        d.style.background = profil.color ? profil.color.hexString : '#456';
+        d.textContent = (profil.name || 'Oyuncu') + ': ' + (p.getState('tik') || 0) + ' tık';
+        return d;
+      }));
+    }, 200);
+  } else {
+    // Oyuncu telefonu
+    durum.textContent = 'Bağlandın! Butona bas, sunum ekranında sayın artsın.';
+    const b = document.createElement('button');
+    b.textContent = 'El salla';
+    const renk = myPlayer().getProfile().color;
+    b.style.background = renk ? renk.hexString : '#456';
+    b.onclick = () => myPlayer().setState('tik', (myPlayer().getState('tik') || 0) + 1, true);
+    alan.append(b);
+  }
+}
+
+basla().catch(e => { durum.textContent = 'Hata: ' + e.message; });
+</script>
+</body>
+</html>
