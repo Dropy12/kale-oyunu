@@ -4,7 +4,8 @@ window.OYUN = {
   dogruResimler: ["resimler/dogru1.png", "resimler/dogru2.png", "resimler/dogru3.png"],
   yanlisResim: "resimler/yanlis.png",
   yanlisSesler: ["sesler/yanlis1.mp3", "sesler/yanlis2.mp3", "sesler/yanlis3.mp3"],
-  duraklar: 3,   // haritadaki soru noktası sayısı (sorular bunlara paylaştırılır)
+  // Demoman durakları: her durağa kadar toplam kaç soru sorulmuş olacağı (salon, muhafız odası, çukur, gizli oda, tüccar)
+  duraklar: [2, 4, 5, 7, 9],
   // Hizmetçiler. ses: "sesler/maid1_1.mp3" gibi bir dosya koyarsan o çalar, null ise telefonun sesi okur.
   hizmetciler: [
     { isim: "Morag", satirlar: [
@@ -20,6 +21,14 @@ window.OYUN = {
       { yazi: "It's dreich outside, grey and wet. Ye're better off in here.", ses: null },
       { yazi: "The way oot is just past the last gate. Guid luck!", ses: null } ] }
   ],
+  muhafiz: { isim: "Angus", satirlar: [
+      { yazi: "Halt! Answer wrong, and intae the cell ye go.", ses: null },
+      { yazi: "A key? Search the chests, the barrels, even the old bones.", ses: null },
+      { yazi: "Yer pals can open the cell from ootside, if they've a key.", ses: null } ] },
+  tuccar: { isim: "Hamish", satirlar: [
+      { yazi: "Welcome, welcome! Braw goods for braw folk.", ses: null },
+      { yazi: "A golem waits beyond that gate. Ye'll want something sharp.", ses: null },
+      { yazi: "Silver for answers, goods for silver. Fair's fair.", ses: null } ] },
   sorular: [
     { soru: "According to the presentation, which sentence can be used instead of \u201cShall we go?\u201d in Scottish English?",
       ses: "sesler/soru1.mp3", dogru: 2,
@@ -38,6 +47,20 @@ window.OYUN = {
       cevaplar: ["Glasgow", "Aberdeen", "Edinburgh", "Dundee"] },
     { soru: "Which statement about Scots is correct?",
       ses: "sesler/soru6.mp3", dogru: 1,
-      cevaplar: ["It developed from the northern dialect of Old English in Scotland.", "It came directly from modern French.", "It is another name for Gaelic.", "It is used only in formal writing."] }
+      cevaplar: ["It developed from the northern dialect of Old English in Scotland.", "It came directly from modern French.", "It is another name for Gaelic.", "It is used only in formal writing."] },
+    // ↓↓ YER TUTUCU SORULAR: kendi sorularınla değiştir (ses dosyası koyarsan Demoman okur) ↓↓
+    { soru: "[Placeholder 7] Write your own question here. The correct answer is B.",
+      ses: null, dogru: 2, cevaplar: ["Answer A", "Answer B (correct)", "Answer C", "Answer D"] },
+    { soru: "[Placeholder 8] Write your own question here. The correct answer is A.",
+      ses: null, dogru: 1, cevaplar: ["Answer A (correct)", "Answer B", "Answer C", "Answer D"] },
+    { soru: "[Placeholder 9] Write your own question here. The correct answer is C.",
+      ses: null, dogru: 3, cevaplar: ["Answer A", "Answer B", "Answer C (correct)", "Answer D"] }
+  ],
+  // Azrail'in boss dövüşünde ölünce sorduğu sorular (yer tutucu, rastgele biri sorulur)
+  azrailSorulari: [
+    { soru: "[Reaper placeholder 1] Your life for the right answer. (B is correct)",
+      ses: null, dogru: 2, cevaplar: ["Answer A", "Answer B (correct)", "Answer C", "Answer D"] },
+    { soru: "[Reaper placeholder 2] Choose wisely, peasant. (D is correct)",
+      ses: null, dogru: 4, cevaplar: ["Answer A", "Answer B", "Answer C", "Answer D (correct)"] }
   ]
 };

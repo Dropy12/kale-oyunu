@@ -3,10 +3,11 @@ import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import { prune, dedup, weld, simplify, textureCompress, meshopt } from '@gltf-transform/functions';
 import { MeshoptDecoder, MeshoptEncoder, MeshoptSimplifier } from 'meshoptimizer';
 import sharp from 'sharp';
-const [src, out] = process.argv.slice(2);
+const [src, out, ...sadece] = process.argv.slice(2);
 await Promise.all([MeshoptDecoder.ready, MeshoptEncoder.ready, MeshoptSimplifier.ready]);
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder, 'meshopt.encoder': MeshoptEncoder });
 async function isle(giris, cikis, { tut, oran = 1, boyut = 512, anim } = {}) {
+  if (sadece.length && !sadece.includes(cikis)) return;
   const doc = await io.read(`${src}/${giris}`);
   if (tut) for (const n of doc.getRoot().listNodes()) if (n.getMesh() && !tut.includes(n.getMesh().getName())) n.dispose();
   if (anim) for (const a of doc.getRoot().listAnimations()) if (!anim.includes(a.getName())) { a.listSamplers().forEach(s => s.dispose()); a.listChannels().forEach(c => c.dispose()); a.dispose(); }
@@ -32,3 +33,7 @@ await isle('world/brazier.glb', 'mangal');
 await isle('cave/skull_crossbones.glb', 'kafatasi');
 await isle('cave/chain_gibbet.glb', 'kafes');
 await isle('cave/torch.glb', 'mesale');
+await isle('wear/man/ranger.glb', 'tuccar_govde', { tut: ['Ranger_Body', 'Ranger_Arms', 'Ranger_Legs', 'Ranger_Feet', 'Ranger_Hood', 'Ranger_Belt_1', 'Ranger_Pauldron'], oran: 0.25 });
+await isle('creatures/golem.glb', 'golem');
+await isle('creatures/skull_wraith.glb', 'azrail', { boyut: 256 });
+await isle('weapons/broadsword.glb', 'kilic', { boyut: 256 });

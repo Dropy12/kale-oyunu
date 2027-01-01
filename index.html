@@ -20,6 +20,17 @@ button{cursor:pointer}
 #tuslar button{position:absolute;width:58px;height:58px;border-radius:50%;border:2px solid #ffffff66;background:#10141acc;font-size:27px;font-weight:700;touch-action:none;padding:0}
 #tEmote{left:53px;top:0;color:#5fe0a8}#tEtkile{left:0;top:53px;color:#f08ad0}#tEsya{right:0;top:53px;color:#ff7a7a}#tZipla{left:53px;bottom:0;color:#8fb8ff}
 #tuslar button.hazir{background:#d9568c;color:#fff;box-shadow:0 0 14px #ff8ac0}
+#paraYazi{margin-top:4px;font-size:14px;font-weight:700;text-shadow:0 1px 3px #000}
+#tVur{position:fixed;right:calc(60px + env(safe-area-inset-right));bottom:calc(200px + env(safe-area-inset-bottom));width:72px;height:72px;border-radius:50%;border:2px solid #ffb070;background:#6a2418dd;color:#fff;font-size:30px;display:none;touch-action:none;padding:0;z-index:2}
+#golem{position:fixed;left:50%;top:64px;transform:translateX(-50%);width:min(320px,44vw);display:none;text-align:center;font-size:13px;font-weight:700;text-shadow:0 1px 3px #000;pointer-events:none}
+#golem .cubuk{height:12px;background:#000b;border:1px solid #fff5;border-radius:6px;overflow:hidden;margin-top:3px}
+.isaret{position:fixed;left:0;top:0;padding:3px 9px;border-radius:10px;border:2px solid #fff;color:#fff;font-size:15px;font-weight:800;white-space:nowrap;pointer-events:none}
+#golemIc{height:100%;width:100%;background:#d9702a;transition:width .2s}
+@media (orientation:portrait){#golem{top:104px;width:70vw}}
+body.olu #joy,body.olu #tuslar,body.olu #canta,body.olu #envanter{display:none!important}
+#karart{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .4s;z-index:6}
+#yenilgi{z-index:4;background:#140708e6}
+#bIzle{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);display:none;padding:11px 18px;border-radius:22px;border:2px solid #b98a4a;background:#10141aee;color:#fff;z-index:2}
 #ipucu{position:fixed;left:50%;bottom:200px;transform:translateX(-50%);display:none;background:#000b;border-radius:20px;padding:7px 14px;font-size:14px;white-space:nowrap;pointer-events:none}
 #ustSol{position:fixed;left:calc(8px + env(safe-area-inset-left));top:calc(52px + env(safe-area-inset-top));width:150px}
 #can{position:relative;height:18px;background:#000a;border:1px solid #fff5;border-radius:9px;overflow:hidden}
@@ -37,7 +48,7 @@ button{cursor:pointer}
 #zafer{z-index:5}#sonuc{font-size:19px;line-height:1.9}
 body.ekran #bTam{display:none!important}
 body.ekran #diyalog{left:250px;right:0}body.ekran #portre{position:static;height:30vh;max-width:60%}
-@media (max-height:460px){#tuslar{width:150px;height:150px;bottom:12px}#tuslar button{width:52px;height:52px}#tEmote,#tZipla{left:49px}#tEtkile,#tEsya{top:49px}#joy{width:112px;height:112px;bottom:16px}#top{left:27px;top:27px}#ipucu{bottom:12px}#emoteMenu{right:175px;bottom:14px}}
+@media (max-height:460px){#tuslar{width:150px;height:150px;bottom:12px}#tVur{right:calc(175px + env(safe-area-inset-right));bottom:24px;width:66px;height:66px}#tuslar button{width:52px;height:52px}#tEmote,#tZipla{left:49px}#tEtkile,#tEsya{top:49px}#joy{width:112px;height:112px;bottom:16px}#top{left:27px;top:27px}#ipucu{bottom:12px}#emoteMenu{right:175px;bottom:14px}}
 .perde{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:#07080bee;padding:20px;overflow:auto;touch-action:auto;text-align:center}
 .perde button,.perde input{padding:12px 20px;border-radius:12px;border:2px solid #b98a4a;background:#2a1f16;color:#fff;min-width:220px;text-align:center}
 .perde input{user-select:text;-webkit-user-select:text;background:#111}
@@ -52,6 +63,13 @@ body.ekran #diyalog{left:250px;right:0}body.ekran #portre{position:static;height
 #secenekler button{display:block;width:100%;margin-top:7px;padding:10px;font-size:15px;border:2px solid #d9568c;border-radius:10px;background:#fff;color:#31202a}
 #secenekler button:disabled{opacity:.35}
 #secenekler .tekrar{background:#d9568c;color:#fff}
+#secenekler .mal{border-color:#b98a4a;background:#fdf3e1;text-align:left}
+#portre.konusuyor{animation:konus .28s infinite alternate ease-in-out}
+@keyframes konus{from{transform:translateY(0) scale(1)}to{transform:translateY(-5px) scale(1.015)}}
+#diyalog.tuccar #isim{background:#9a6a22}#diyalog.tuccar #kutu{background:#fbf1dcf5;border-color:#9a6a22}
+#diyalog.tuccar #secenekler button{border-color:#9a6a22}#diyalog.tuccar #secenekler .tekrar{background:#9a6a22}
+#diyalog.azrail #isim{background:#4b2378}#diyalog.azrail #kutu{background:#120c1af5;color:#eadcff;border-color:#7a45b8}
+#diyalog.azrail #secenekler button{background:#24182f;color:#f1e8ff;border-color:#7a45b8}
 @media (orientation:landscape){#portre{position:fixed;left:8px;bottom:0;height:75vh;max-width:36%}#diyalog{left:38%}#kutu{font-size:14px}#secenekler button{padding:6px;font-size:13px}}
 #panel{position:fixed;top:8px;left:8px;bottom:8px;width:230px;display:none;overflow:auto;background:#000b;padding:10px;border-radius:12px;text-align:center;touch-action:pan-y}
 #qr{width:200px;height:200px;border-radius:8px}
@@ -64,15 +82,21 @@ body.ekran #diyalog{left:250px;right:0}body.ekran #portre{position:static;height
 <div id="joy" style="display:none"><div id="top"></div></div>
 <div id="tuslar" style="display:none"><button id="tEmote" title="Emote (F)">△</button><button id="tEtkile" title="Interact (E)">□</button><button id="tEsya" title="Potion (Q)">○</button><button id="tZipla" title="Jump (Space)">✕</button></div>
 <div id="ipucu"></div>
-<div id="ustSol" style="display:none"><div id="can"><div id="canIc"></div><div id="canYazi"></div></div></div>
+<div id="ustSol" style="display:none"><div id="can"><div id="canIc"></div><div id="canYazi"></div></div><div id="paraYazi"></div></div>
+<button id="tVur" title="Attack (R / click)">⚔️</button>
+<div id="golem">Stone Golem<div class="cubuk"><div id="golemIc"></div></div></div>
 <button id="canta" style="display:none">🎒 <span id="cantaSayi">0</span></button>
 <button id="bTam" title="Full screen">⛶</button>
-<div id="envanter"><b>Inventory</b><div><span>🗝️ Key × <span id="yAnahtar">0</span><br><small>Opens the prison cell</small></span><button id="kullanAnahtar">Use</button></div><div><span>🧪 Potion × <span id="yIksir">0</span><br><small>+50 health</small></span><button id="kullanIksir">Use</button></div></div>
+<div id="envanter"><b>Inventory</b><div><span>🗝️ Key × <span id="yAnahtar">0</span><br><small>Opens the prison cell</small></span><button id="kullanAnahtar">Use</button></div><div><span>🧪 Potion × <span id="yIksir">0</span><br><small>+50 health</small></span><button id="kullanIksir">Use</button></div><div id="eSap"><span>⚙️ Lever handle<br><small>Fits the broken switch</small></span></div><div id="eKilic"><span>🗡️ Sword<br><small>Hits the golem harder</small></span></div><div id="eTotem"><span>🗿 Revival totem<br><small>Saves you from the Reaper once</small></span></div></div>
 <div id="emoteMenu"></div>
 <div id="duyuru"></div>
 <div id="kan"></div>
 <div class="perde" id="zafer"><h1>🏆 Everyone escaped!</h1><div id="sonuc"></div><button id="bKapat">Close</button></div>
+<div id="isaretler"></div>
+<div id="karart"></div>
+<button id="bIzle">👁 Watch a friend</button>
 <div id="diyalog"><img id="portre" alt=""><div id="isim"></div><div id="kutu"><div id="metin"></div><div id="secenekler"></div></div></div>
+<div class="perde" id="yenilgi"><h1>💀 Your party has fallen</h1><p>The Golem still guards the exit.</p><button id="bTekrar">Try the fight again</button></div>
 <div id="panel"><canvas id="qr"></canvas><div id="kod"></div><div id="durumYazi">Scan the QR code to join</div><div id="liste"></div></div>
 <div class="perde" id="menu">
   <h1>Dungeon Quest</h1>
@@ -87,7 +111,7 @@ body.ekran #diyalog{left:250px;right:0}body.ekran #portre{position:static;height
   <div id="secim"></div>
   <button id="bGir">Enter the dungeon</button>
 </div>
-<script src="sorular.js?v=5"></script>
-<script src="game.js?v=5"></script>
+<script src="sorular.js?v=6"></script>
+<script src="game.js?v=6"></script>
 </body>
 </html>

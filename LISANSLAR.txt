@@ -3,6 +3,10 @@ Modeller ve dokular
 Karakterler, kiyafet, sac, animasyon, mesale, kafatasi: Quaternius (quaternius.com) - CC0 1.0
 Dokular ve fici: Poly Haven (polyhaven.com) - CC0 1.0
 Karakter dosyalarinin duzenlenmis halleri, mangal ve kafes modeli: The Lost Storm (github.com/marginsystems/the-lost-storm)
+Golem: Quaternius "Goleling" (CC0 1.0); dokusu Poly Haven "Dark Rock 02" (Amal Kumar) ve "Rusty Metal 02" (Rob Tuytel), CC0 1.0
+Azrail: Quaternius "Ghost Skull" (CC0 1.0)
+Tuccar kiyafeti: Quaternius Modular Character Outfits - Fantasy (CC0 1.0)
+Kilic (kilic.glb): The Lost Storm projesi icin yapildi, asagidaki MIT lisansi
 
 --- The Lost Storm lisansi ---
 MIT License
