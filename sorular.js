@@ -4,8 +4,8 @@ window.OYUN = {
   dogruResimler: ["resimler/dogru1.png", "resimler/dogru2.png", "resimler/dogru3.png"],
   yanlisResim: "resimler/yanlis.png",
   yanlisSesler: ["sesler/yanlis1.mp3", "sesler/yanlis2.mp3", "sesler/yanlis3.mp3"],
-  // Demoman durakları: her durağa kadar toplam kaç soru sorulmuş olacağı (salon, diken odası, labirent, gizli oda, tüccar)
-  duraklar: [2, 4, 5, 7, 9],
+  // Demoman durakları: her durağa kadar toplam kaç soru sorulmuş olacağı (salon, diken odası, labirent, gizli oda, yazı odası, tüccar)
+  duraklar: [2, 4, 5, 7, 9, 11],
   // Hizmetçiler. ses: "sesler/maid1_1.mp3" gibi bir dosya koyarsan o çalar, null ise telefonun sesi okur.
   hizmetciler: [
     { isim: "Morag", satirlar: [
@@ -54,7 +54,11 @@ window.OYUN = {
     { soru: "[Placeholder 8] Write your own question here. The correct answer is A.",
       ses: null, dogru: 1, cevaplar: ["Answer A (correct)", "Answer B", "Answer C", "Answer D"] },
     { soru: "[Placeholder 9] Write your own question here. The correct answer is C.",
-      ses: null, dogru: 3, cevaplar: ["Answer A", "Answer B", "Answer C (correct)", "Answer D"] }
+      ses: null, dogru: 3, cevaplar: ["Answer A", "Answer B", "Answer C (correct)", "Answer D"] },
+    { soru: "[Placeholder 10] Write your own question here. The correct answer is D.",
+      ses: null, dogru: 4, cevaplar: ["Answer A", "Answer B", "Answer C", "Answer D (correct)"] },
+    { soru: "[Placeholder 11] Write your own question here. The correct answer is B.",
+      ses: null, dogru: 2, cevaplar: ["Answer A", "Answer B (correct)", "Answer C", "Answer D"] }
   ],
   // Golem dövüşün ortasında (canı yarıya inince) herkese sorar; kimse bilemezse güçlenir
   golemSorulari: [

@@ -19,7 +19,7 @@ function tabela(satirlar) {
 export function anahtarKur() {
   const { x, z } = SUTUN, altin = new THREE.MeshStandardMaterial({ color: 0xffc83d, metalness: 0.85, roughness: 0.28, emissive: 0x6a4300 });
   blok(x, 0.12, z, 1.4, 0.24, 1.4, tavanM); blok(x, 0.74, z, 0.64, 1.0, 0.64, duvarM); blok(x, 1.31, z, 1.0, 0.14, 1.0, tavanM); engel(x, z, 1.1, 1.1);
-  for (const y of [0.34, 1.17]) { const bant = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.07, 0.72), altin); bant.position.set(x, y, z); sahne.add(bant); }
+  for (const y of [0.34, 1.17]) { const bant = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.07, 0.72), altin); bant.position.set(x, y, z); bant.userData.sabit = true; sahne.add(bant); }
 
   const anahtar = new THREE.Group(); sahne.add(anahtar);
   const parca = (geo, px, py) => { const m = new THREE.Mesh(geo, altin); m.position.set(px, py, 0); anahtar.add(m); };

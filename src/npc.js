@@ -1,6 +1,6 @@
 // Zindan halkı: hizmetçiler, muhafız, tüccar. Konuşma, el kol hareketleri, ağız oynaması, devriye
 import * as THREE from 'three';
-import { sahne, kamera } from './sahne.js';
+import { sahne, kamera, goruste } from './sahne.js';
 import { O, G, durum, digerleri, kareler, etkilesimler, olaylar } from './temel.js';
 import { gltf, engel, haleSprite } from './yapi.js';
 import { karakter, etiket, bakisAyarla, canlandir, agizAc, hareketOynat, HAREKET } from './karakter.js';
@@ -66,8 +66,8 @@ export function npcKur() {
     { h: h[0], tip: kadin('kadin_sac2', 0x8f3f17, 0x8d8fb8), etek: 0x3b3247, yer: [-2.8, -8], tur: [[-2.8, -8], [-2.8, -15.5]], hizmetci: true },
     { h: O.muhafiz, tip: { bas: 'erkek_bas', govde: 'erkek_koylu', sac: 'erkek_sac2', sacRengi: 0x1c1410, ton: 0x6b6e78 }, yer: [7.7, -11], don: Math.PI / 2, poz: 'mesale', mesale: true, erkek: true },
     { h: h[1], tip: kadin('kadin_sac1', 0x3a2416, 0xb89a8a), etek: 0x4a2f2a, yer: [-3.2, -26.2], don: Math.PI, poz: 'kollar', hizmetci: true },
-    { h: h[2], tip: kadin('kadin_sac1', 0xd9a45a, 0x90b090), etek: 0x2f4a38, yer: [-7.45, -112.6], don: -Math.PI / 2, poz: 'oturan', hizmetci: true },
-    { h: O.tuccar, tip: { bas: 'erkek_bas', govde: 'tuccar_govde', ton: 0xc8a070 }, yer: [-7.1, -106], don: -Math.PI / 2, poz: 'kollar', erkek: true, tuccar: true }
+    { h: h[2], tip: kadin('kadin_sac1', 0xd9a45a, 0x90b090), etek: 0x2f4a38, yer: [-7.45, -130.6], don: -Math.PI / 2, poz: 'oturan', hizmetci: true },
+    { h: O.tuccar, tip: { bas: 'erkek_bas', govde: 'tuccar_govde', ton: 0xc8a070 }, yer: [-7.1, -124], don: -Math.PI / 2, poz: 'kollar', erkek: true, tuccar: true }
   ].map(npcYap));
 
   etkilesimler.push(() => {
@@ -80,7 +80,7 @@ export function npcKur() {
     const izlenen = G.takip && digerleri.get(G.takip);
     npcler.forEach((n, sira) => {
       const g = n.g, px = g.position.x, pz = g.position.z;
-      g.visible = (G.ekran && !izlenen) || Math.abs(kamera.position.z - pz) < 34;
+      g.visible = (G.ekran && !izlenen) || (Math.abs(kamera.position.z - pz) < 30 && goruste(px, 1.1, pz, 1.6));
       if (n.tut) n.tut.grup.visible = g.visible && G.konusan !== n;   // konuşurken meşalenin alevi yüzünü kapatmasın
       if (!g.visible) return;
       // kime bakıyor: onunla konuşan (ben ya da bir arkadaş), yoksa yakındaki oyuncu

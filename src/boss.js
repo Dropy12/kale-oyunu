@@ -145,7 +145,7 @@ export function bossKur() {
   olaylar.ag_yeniden = v => yeniden(v.d | 0);
   $('bTekrar').onclick = () => { const n = durum.deneme + 1; gonderOlay({ olay: 'yeniden', d: n }); yeniden(n); };
   odulVerildi = !!bayrakVar(BIT.BOSS);
-  if (odulVerildi) model.visible = false;
+  let gomuldu = odulVerildi;
 
   kareler.push((dt, t) => {
     // deneme numarası ve sorunun evresi (0 sorulmadı, 1 soruluyor, 2 güçlendi, 3 bilindi) herkesle aynı tutulur
@@ -159,7 +159,7 @@ export function bossKur() {
       duyur('🏆 The Golem is defeated! The exit gate is opening.', 4000);
       if (!G.ekran && durum.olu) { if (durum.acik) kapat(); Object.assign(durum, { olu: false, azrail: false, can: 60 }); G.takip = null; korumaVer(); duyur('✨ The Golem is defeated and your soul is free!', 4000); }
       hud(); kaydet();
-      setTimeout(() => model.visible = false, 3000);
+      setTimeout(() => gomuldu = true, 3000);
     }
 
     if (!olu && liste.length) {
@@ -224,7 +224,8 @@ export function bossKur() {
     model.position.set(golem.x, 0, golem.z); model.rotation.y = golem.yaw;
     const azrailli = durum.azrail || !!digerleri.get(G.takip)?.azrail;   // Azrail sahnesinde (kendi ya da izlenen oyuncunun) golem görüşü kapatmasın
     govde.visible = !azrailli; if (azrailli) disk.visible = halka.visible = false;
-    if (model.visible && (G.ekran || Math.abs(kamera.position.z - golem.z) < 45)) mx.update(dt);
+    model.visible = !gomuldu && ((G.ekran && !G.takip) || Math.abs(kamera.position.z - golem.z) < 40);
+    if (model.visible) mx.update(dt);
     const benArenada = !G.ekran && arenada(durum.kat, durum.z);
     golemCubugu(!bayrakVar(BIT.BOSS) && golem.savasta && (benArenada || G.ekran || durum.olu) ? golemCan().kalan / can.maks : null, guclu);
 

@@ -1,7 +1,7 @@
 // Zindanın haritası: salonlar, duvarlar, diken çukuru, labirent, yeraltı odası, şalter salonu, tüccar ve golem inleri
 import * as THREE from 'three';
 import { sahne } from './sahne.js';
-import { GEN, YUK, KAT, BOLUM, SON, bayrakVar, salterSayisi } from './temel.js';
+import { GEN, YUK, KAT, BOLUM, SON, ARENA, bayrakVar, salterSayisi } from './temel.js';
 import { blok, alev, koy, engel, alan, birlestir, tavan, duvarM, zeminM, tavanM, ahsapM, demirM } from './yapi.js';
 import { R } from './temel.js';
 
@@ -10,7 +10,8 @@ export const DURAK = [
   { x: -6.3, z: -45.9, kat: 0 },  // diken odasının karşı kıyısı
   { x: -5.8, z: -71, kat: 0 },    // labirentin sonu
   { x: 6.6, z: -90.5, kat: 0 },  // gizli oda
-  { x: 5.5, z: -111, kat: 0 }    // golem kapısının önü
+  { x: -5.5, z: -110, kat: 0 },  // yazı odası (yeni)
+  { x: 5.5, z: -129, kat: 0 }    // golem kapısının önü
 ];
 export const NIS = [ { yan: -1, z: -81 }, { yan: 1, z: -79 }, { yan: -1, z: -90 } ];  // şalter oyukları
 // iki tuzak kapağı (x = ±7.4); yalnız biri gerçek, hangisi olduğu oda koduna göre değişir
@@ -200,31 +201,40 @@ function salterSalonu() {
   kafa(8.2, -94, 3);
 }
 
+// yeni oda: şimdilik yalnız oda ve iki soru (içine ne ekleneceği sonra)
+function yaziOdasi() {
+  const z0 = BOLUM[4].z0;
+  for (const dz of [3, 9, 15]) for (const s of [-1, 1]) mesale(s, z0 - dz);
+  for (const x of [-4.6, 4.6]) kolon(x, z0 - 9);
+  mangal(0, z0 - 15.5);
+  fici(8.1, z0 - 2.5, 2); kafa(-8.3, z0 - 16, 1);
+}
+
 function tuccarIni() {
-  const z0 = -98;
+  const z0 = BOLUM[5].z0;
   for (const dz of [3, 9, 15]) for (const s of [-1, 1]) mesale(s, z0 - dz);
   mangal(-3.5, z0 - 2.5); mangal(3.5, z0 - 2.5);
   // tezgâh
-  blok(-6, 0.95, -106, 1.0, 0.12, 2.8, ahsapM, sahne, 1.5);
-  for (const dz of [-1.25, 1.25]) blok(-6, 0.45, -106 + dz, 0.8, 0.9, 0.15, ahsapM, sahne, 1.5);
-  engel(-6, -106, 1.1, 2.9);
-  blok(-6, 1.05, -105.4, 0.1, 0.04, 1.0, demirM, sahne, 1);                 // kılıç
-  blok(-6, 1.06, -104.85, 0.34, 0.05, 0.07, demirM, sahne, 1);
+  blok(-6, 0.95, z0 - 8, 1.0, 0.12, 2.8, ahsapM, sahne, 1.5);
+  for (const dz of [-1.25, 1.25]) blok(-6, 0.45, z0 - 8 + dz, 0.8, 0.9, 0.15, ahsapM, sahne, 1.5);
+  engel(-6, z0 - 8, 1.1, 2.9);
+  blok(-6, 1.05, z0 - 7.4, 0.1, 0.04, 1.0, demirM, sahne, 1);                 // kılıç
+  blok(-6, 1.06, z0 - 6.85, 0.34, 0.05, 0.07, demirM, sahne, 1);
   for (const [dz, renk] of [[0.3, 0xd23b4a], [0.65, 0xd23b4a], [1.0, 0x4aa8d2]]) {
     // yuvarlak gövdeli, ince boyunlu, mantar tıpalı küçük şişe
     const sise = new THREE.Group(), cam = new THREE.MeshStandardMaterial({ color: renk, emissive: renk, emissiveIntensity: 0.25, roughness: 0.15 });
     const govde = new THREE.Mesh(new THREE.SphereGeometry(0.075, 12, 10), cam), boyun = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.028, 0.08, 8), cam);
     const tipa = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.024, 0.035, 8), new THREE.MeshStandardMaterial({ color: 0x8a6238, roughness: 0.9 }));
-    boyun.position.y = 0.105; tipa.position.y = 0.16; sise.add(govde, boyun, tipa); sise.position.set(-6, 1.085, -106 - dz + 1.0); sahne.add(sise);
+    boyun.position.y = 0.105; tipa.position.y = 0.16; sise.add(govde, boyun, tipa); sise.position.set(-6, 1.085, z0 - 7 - dz); sise.userData.sabit = true; sahne.add(sise);
   }
   // halı, sandık yığınları ve oturak
-  const hali = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 4.4).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x5a1f24, roughness: 1 })); hali.position.set(-5.4, 0.012, -106); sahne.add(hali);
-  fici(-8.1, -102.5, 1); fici(-8.1, -109.5, 2); fici(7.8, -105, 3); fici(7.8, -106.2, 4);
-  blok(-7.6, 0.25, -112.6, 0.8, 0.5, 2.2, ahsapM, sahne, 1.5); engel(-7.6, -112.6, 0.9, 2.3);
+  const hali = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 4.4).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x5a1f24, roughness: 1 })); hali.position.set(-5.4, 0.012, z0 - 8); hali.userData.sabit = true; sahne.add(hali);
+  fici(-8.1, z0 - 4.5, 1); fici(-8.1, z0 - 11.5, 2); fici(7.8, z0 - 7, 3); fici(7.8, z0 - 8.2, 4);
+  blok(-7.6, 0.25, z0 - 14.6, 0.8, 0.5, 2.2, ahsapM, sahne, 1.5); engel(-7.6, z0 - 14.6, 0.9, 2.3);
 }
 
 function golemIni() {
-  const z0 = -116;
+  const z0 = BOLUM[ARENA].z0;
   for (const x of [-5.5, 5.5]) for (const dz of [7, 21]) kolon(x, z0 - dz);
   for (const dz of [4, 14, 24]) for (const s of [-1, 1]) mesale(s, z0 - dz);
   for (const s of [-1, 1]) { mangal(s * 7.6, z0 - 2); mangal(s * 7.6, z0 - 26); }
@@ -247,7 +257,7 @@ function duraklar() {
 }
 
 export function kur() {
-  salonlar(); hucre(); buyukSalon(); muhafizOdasi(); labirent(); cukur(); salterSalonu(); tuccarIni(); golemIni(); duraklar();
+  salonlar(); hucre(); buyukSalon(); muhafizOdasi(); labirent(); cukur(); salterSalonu(); yaziOdasi(); tuccarIni(); golemIni(); duraklar();
   birlestir(sahne); birlestir(tavan); birlestir(gizliDuvar);
 }
 

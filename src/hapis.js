@@ -1,17 +1,16 @@
-// Hapishane: kilitli parmaklık kapı, tek anahtar ya da nöbetçiyle açılır, tünelden geri dönüş
+// Hapishane: kilitli parmaklık kapı, tek anahtar ya da nöbetçiyle açılır, çıkan oyuncu yürüyerek geri döner
 import * as THREE from 'three';
 import { sahne } from './sahne.js';
-import { G, durum, digerleri, BOLUM, R, bolumNo, anahtarVar, olaylar, kareler, etkilesimler } from './temel.js';
+import { G, durum, digerleri, R, anahtarVar, olaylar, kareler, etkilesimler } from './temel.js';
 import { blok, birlestir, engel, koy, demirM } from './yapi.js';
 import { HAPIS_X } from './harita.js';
-import { duyur, hud, karart } from './arayuz.js';
+import { duyur, hud } from './arayuz.js';
 import { gonderOlay, kaydet } from './ag.js';
 
 let kapi = null, sure = 0;
 export const hapisAcik = () => sure > 0;
 
 export function hapseAt() {
-  durum.donus = durum.kat ? 2 : bolumNo(durum.z);
   Object.assign(durum, { mahkum: true, mahkumAn: Date.now(), kat: 0, x: 13.5, z: -6, zip: 0, vy: 0, yaw: Math.PI / 2, pitch: 0, kafesli: false });
   olaylar.parcaBirak?.(); hud(); kaydet();
 }
@@ -51,9 +50,6 @@ export function hapisKur() {
     if (!anahtarVar() && sure <= 0 && gecen > 25000) ac('The guard yawns and unlocks the door. Off ye go!');
     if (Math.floor(gecen / 1000) !== sonSaniye) { sonSaniye = Math.floor(gecen / 1000); hud(); }
     if (durum.x >= HAPIS_X - R) return;
-    durum.mahkum = false; const b = durum.donus; durum.donus = 0;
-    if (!b) { duyur('You are free!'); hud(); return kaydet(); }
-    duyur('You are free! A secret tunnel takes you back...', 3200);
-    karart(() => { Object.assign(durum, { x: 0, z: BOLUM[b].z0 - 2, yaw: 0 }); kaydet(); }, 900);
+    durum.mahkum = false; duyur('You are free! Walk back to your friends.', 3200); hud(); kaydet();
   });
 }

@@ -35,7 +35,7 @@ export function fonetikKur() {
 
   // cam vitrin ve içindeki şalter kolu
   const koyu = new THREE.MeshStandardMaterial({ color: 0x0b0908, roughness: 1 }), pirinc = new THREE.MeshStandardMaterial({ color: 0xc9a04a, metalness: 0.85, roughness: 0.35, emissive: 0x3a2800 });
-  const kutu = (w, h, d, mat, x, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); sahne.add(m); return m; };
+  const kutu = (w, h, d, mat, x, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); m.userData.sabit = !mat.transparent; sahne.add(m); return m; };
   kutu(0.9, 1.1, 0.04, koyu, VITRIN, 1.55, DUVAR + 0.02);
   for (const dx of [-0.48, 0.48]) kutu(0.08, 1.22, 0.42, pirinc, VITRIN + dx, 1.55, DUVAR + 0.21);
   for (const dy of [-0.58, 0.58]) kutu(1.04, 0.08, 0.42, pirinc, VITRIN, 1.55 + dy, DUVAR + 0.21);

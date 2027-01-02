@@ -16,7 +16,7 @@ function hedefYazisi() {
     const ek = !bayrakVar(BIT.BULMACA) ? ' · one handle is locked away' : !bayrakVar(BIT.SAP) ? ' · take the handle from the glass case' : '';
     return `Pull the three hidden switches (${salterSayisi()}/3)${ek} · ${say}`;
   }
-  return ['Find the "?" in the Great Hall', 'Jump across the spike pit to the "?"', 'Two doors, one safe way... find the "?"', 'The secret chamber is open! Find the "?"', 'Visit the merchant, then find the "?"'][i] + ` · ${say}`;
+  return ['Find the "?" in the Great Hall', 'Jump across the spike pit to the "?"', 'Two doors, one safe way... find the "?"', 'The secret chamber is open! Find the "?"', 'Find the "?" in the Scriptorium', 'Visit the merchant, then find the "?"'][i] + ` · ${say}`;
 }
 export function hud() {
   if (G.ekran) return;

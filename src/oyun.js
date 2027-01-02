@@ -1,8 +1,8 @@
 // Giriş noktası: menü, karakter seçimi, ana döngü, kamera ve oyunun sonu
 import * as THREE from 'three';
-import { renderer, sahne, kamera, sis, SIS, ortam, ORTAM, fener, havuz, hizAyarla } from './sahne.js';
-import { $, P, G, durum, digerleri, sorular, kis, KAT, BITIS_Z, BIT, bayrakVar, bayrakKoy, siradakiDurak, kareler } from './temel.js';
-import { modelYukle, alevler, tavan } from './yapi.js';
+import { renderer, sahne, kamera, sis, SIS, ortam, ORTAM, fener, havuz, hizAyarla, gorusGuncelle } from './sahne.js';
+import { $, P, G, durum, digerleri, sorular, kis, KAT, BITIS_Z, BIT, bayrakVar, bayrakKoy, siradakiDurak, kareler, bolumNo } from './temel.js';
+import { modelYukle, alevler, tavan, alevleriKur, alevZamani, sabitle, uzaklariGizle } from './yapi.js';
 import { kur, kapilar, DURAK } from './harita.js';
 import { TIPLER, karakterHazirla, bakisAyarla, canlandir } from './karakter.js';
 import { ses, yukleSes } from './ses.js';
@@ -124,6 +124,7 @@ let sonBayrak = 0;
 function dongu(t) {
   const dt = Math.min(0.1, (t - once) / 1000); once = t;
   hizAyarla(t);
+  gorusGuncelle();
   uzakOyunculariGuncelle(dt, t, bakisAyarla, canlandir, kamera);
   for (const f of kareler) f(dt, t);
   if (G.bayrak !== sonBayrak) { sonBayrak = G.bayrak; hud(); }   // arkadaşın aldığı anahtar, kol vb. hemen görünsün
@@ -135,7 +136,8 @@ function dongu(t) {
   $('bIzle').style.display = !G.ekran && durum.olu && !durum.acik && !bitisGosterildi ? 'block' : 'none';
 
   fener.position.copy(kamera.position); fener.intensity = G.ekran && !G.takip ? 0 : durum.merdiven >= 0 ? 3 : G.konusan && !G.konusan.azrail ? 4 : 10;   // dar nişte ve yakın planda fener gözü almasın
-  for (const a of isiklar) { const f = 1 + 0.09 * Math.sin(t / 90 + a.faz) + 0.06 * Math.sin(t / 37 + a.faz * 3); a.s.scale.set(a.b * f, a.b * 1.3 * f, 1); }
+  alevZamani.value = t / 1000;
+  uzaklariGizle(kamera.position.z, G.ekran && !G.takip ? 1e4 : 36);
   const ileriZ = 3 * Math.cos(kamera.rotation.y);
   const yakin = isiklar.map(a => [(a.x - kamera.position.x) ** 2 + (a.y - kamera.position.y) ** 2 + (a.z - kamera.position.z + ileriZ) ** 2, a]).sort((a, b) => a[0] - b[0]);
   havuz.forEach((l, i) => { const a = yakin[i][1]; l.position.set(a.x * 0.94, a.y + 0.2, a.z); l.intensity = 20 * (1 + 0.08 * Math.sin(t / 80 + a.faz * 2)); });
@@ -145,6 +147,8 @@ function dongu(t) {
 async function basla() {
   await Promise.all([karakterHazirla(), modelYukle(['fici', 'mangal', 'kafatasi', 'kafes', 'mesale']), azrailHazirla(), bossHazirla()]);
   kur(); hapisKur(); esyaKur(); bulmacaKur(); fonetikKur(); anahtarKur(); tuzakKur(); npcKur(); bossKur(); sorguKur(); kontrolKur();
+  sabitle(bolumNo); alevleriKur();
+  renderer.compile(sahne, kamera);   // gölgelendiriciler baştan derlensin, oyun içinde takılmasın
   renderer.setAnimationLoop(dongu);
   $('ust').textContent = '';
   $('bKapat').onclick = () => { $('zafer').style.display = 'none'; $('ust').style.display = ''; if (!G.ekran) arayuz(true); };

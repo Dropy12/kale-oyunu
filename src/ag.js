@@ -1,6 +1,6 @@
 // Ağ: ücretsiz MQTT sunucuları üzerinden oyuncuların durumu, diğer oyuncuların modelleri ve oturum kaydı
 import mqtt from 'mqtt';
-import { sahne } from './sahne.js';
+import { sahne, goruste } from './sahne.js';
 import { P, G, durum, digerleri, kayitAlanlari, bayrakEkle, sorular, kis, aciFark, KAT, SON, GEN, olaylar } from './temel.js';
 import { TIPLER, karakter, etiket, hareketOynat, olumAyarla, HAREKET } from './karakter.js';
 import { itekle } from './yapi.js';
@@ -9,7 +9,7 @@ export const SUNUCULAR = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq
 if (location.hostname === 'localhost' && P.get('broker')) SUNUCULAR.splice(0, 2, P.get('broker'));
 export const ag = { istemci: null, oda: '', sunucu: 0 };
 export const kimlik = Math.random().toString(36).slice(2, 10);
-const kanal = () => `kaleoyunu/v4/${ag.oda}/o/`;
+const kanal = () => `kaleoyunu/v5/${ag.oda}/o/`;
 
 export function baglan(degisti) {
   return new Promise((tamam, hata) => {
@@ -68,9 +68,11 @@ export function uzakOyunculariGuncelle(dt, t, bakisAyarla, canlandir, kamera) {
     g.position.set(p.x, y, p.z);
     bakisAyarla(g, r.y, r.p, hiz > 0.4 && hiz < 40, dt);
     olumAyarla(g, d.olu || d.azrail);
-    g.visible = G.takip !== id; g.scale.setScalar(G.ekran && !G.takip ? 2.6 : 1);
-    // uzaktakilerin animasyonu atlanır
-    if (G.ekran && !G.takip || Math.hypot(p.x - kamera.position.x, p.z - kamera.position.z) < 45) canlandir(g, dt, hiz);
+    const kusbakisi = G.ekran && !G.takip;
+    g.visible = G.takip !== id && (kusbakisi || (Math.abs(p.z - kamera.position.z) < 36 && goruste(p.x, y + 1.1, p.z, 1.7)));
+    g.scale.setScalar(kusbakisi ? 2.6 : 1);
+    // görünmeyenlerin animasyonu atlanır
+    if (g.visible) canlandir(g, dt, hiz);
   }
 }
 
@@ -89,9 +91,9 @@ export function yayinla(t) {
 
 export function kaydet() {
   if (G.tek || !ag.oda) return;
-  try { sessionStorage.setItem('kale4_' + ag.oda, JSON.stringify({ ...Object.fromEntries(kayitAlanlari.map(k => [k, durum[k]])), bayrak: G.bayrak })); } catch {}
+  try { sessionStorage.setItem('kale5_' + ag.oda, JSON.stringify({ ...Object.fromEntries(kayitAlanlari.map(k => [k, durum[k]])), bayrak: G.bayrak })); } catch {}
 }
 export function yukleKayit() {
-  try { const k = JSON.parse(sessionStorage.getItem('kale4_' + ag.oda)); if (!k) return false;
+  try { const k = JSON.parse(sessionStorage.getItem('kale5_' + ag.oda)); if (!k) return false;
     kayitAlanlari.forEach(a => { if (k[a] !== undefined) durum[a] = k[a]; }); bayrakEkle(k.bayrak | 0); return true; } catch { return false; }
 }

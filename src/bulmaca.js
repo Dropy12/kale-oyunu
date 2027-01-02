@@ -26,7 +26,7 @@ export function bulmacaKur() {
     const m = new THREE.Group(); m.position.set(n.yan * 8.55, 0, n.z); m.rotation.z = -n.yan * 0.17; sahne.add(m);
     for (const dz of [-0.36, 0.36]) blok(0, 1.45, dz, 0.09, 2.9, 0.09, ahsapM, m, 1);
     for (let y = 0.3; y < 2.8; y += 0.35) blok(0, y, 0, 0.07, 0.06, 0.72, ahsapM, m, 1);
-    birlestir(m);
+    birlestir(m); m.userData.sabit = true;
     // oyuktaki şalter
     blok(n.yan * 9.66, 3.25, n.z, 0.1, 0.55, 0.42, demirM);
     const kol = new THREE.Group(); kol.position.set(n.yan * 9.56, 3.2, n.z); sahne.add(kol);
