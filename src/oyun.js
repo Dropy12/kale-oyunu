@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { renderer, sahne, kamera, sis, SIS, ortam, ORTAM, fener, havuz, hizAyarla } from './sahne.js';
 import { $, P, G, durum, digerleri, sorular, kis, KAT, BITIS_Z, BIT, bayrakVar, bayrakKoy, siradakiDurak, kareler } from './temel.js';
 import { modelYukle, alevler, tavan } from './yapi.js';
-import { kur, kapilar, DURAK, KAPAK } from './harita.js';
+import { kur, kapilar, DURAK } from './harita.js';
 import { TIPLER, karakterHazirla, bakisAyarla, canlandir } from './karakter.js';
 import { ses, yukleSes } from './ses.js';
 import { arayuz, hud, kapat } from './arayuz.js';
@@ -11,8 +11,10 @@ import { ag, SUNUCULAR, baglan, uzakOyunculariGuncelle, yayinla, kaydet, yukleKa
 import { azrailHazirla } from './olum.js';
 import { hapisKur } from './hapis.js';
 import { esyaKur } from './esya.js';
-import { tuzakKur } from './tuzak.js';
+import { tuzakKur, tuzakYani } from './tuzak.js';
 import { bulmacaKur } from './bulmaca.js';
+import { fonetikKur } from './fonetik.js';
+import { anahtarKur } from './anahtar.js';
 import { bossHazirla, bossKur, golemBilgi, golemCan } from './boss.js';
 import { npcKur, yakinPlan, npcler } from './npc.js';
 import { sorguKur } from './sorgu.js';
@@ -86,30 +88,30 @@ function okGuncelle(t) {
   if (!ok.visible) return;
   const i = siradakiDurak();
   let x = 0, z = BITIS_Z, y = 0;
-  if (i === 2 && !durum.kat) z = (KAPAK.z1 + KAPAK.z2) / 2;      // yeraltındaki durağa tuzak kapağından gidilir
+  if (durum.kat) { z = -73.2; y = -KAT; }                        // çukurdan çıkış merdiveni
   else if (i >= 0) { x = DURAK[i].x; z = DURAK[i].z; y = DURAK[i].kat * KAT; }
   else if (!bayrakVar(BIT.BOSS)) { x = golemBilgi.x; z = golemBilgi.z; y = 1.2; }
   if (i < 0 && Math.hypot(x - durum.x, z - durum.z) < 7) ok.visible = false;   // golemin dibinde ok görüşü kapatmasın
   ok.position.set(x, y + 2.8 + Math.sin(t / 250) * 0.15, z); ok.rotation.y = t / 400;
 }
 
-// ---------- oyun sonu: ayakta kalan herkes çıkınca ----------
-let hepsiAn = 0, bitisGosterildi = false;
+// ---------- oyun sonu: çıkışa ilk ulaşan bütün takımı kurtarır ----------
+let kacisAn = 0, bitisGosterildi = false;
 function sonKontrol(t) {
   if (!G.ekran && G.oyunda && !durum.bitti && !durum.olu && durum.cozulen === sorular.length && bayrakVar(BIT.BOSS) && !durum.kat && durum.z < BITIS_Z) {
     durum.bitti = Math.max(1, Math.round((Date.now() - durum.basla) / 1000)); hud(); kaydet();
   }
   const hepsi = [...digerleri.values()].map(d => ({ ad: d.ad, bitti: d.bitti, yanlis: d.yanlis, olu: d.olu }));
   if (G.ben && G.oyunda) hepsi.push({ ad: G.ben.ad, bitti: durum.bitti, yanlis: durum.yanlis, olu: durum.olu });
-  const ayakta = hepsi.filter(o => !o.olu);
-  if (!ayakta.length || !ayakta.every(o => o.bitti)) { hepsiAn = 0; return; }
-  hepsiAn ||= t;
-  if (bitisGosterildi || t - hepsiAn < 1500) return;
+  if (!hepsi.some(o => o.bitti)) { kacisAn = 0; return; }
+  kacisAn ||= t;
+  if (bitisGosterildi || t - kacisAn < 2500) return;   // aynı anda çıkanların süresi de yazılsın
   bitisGosterildi = true; joyBitir(); if (durum.acik) kapat(); arayuz(false);
   $('diyalog').style.display = 'none'; $('ust').style.display = 'none';
   $('sonuc').replaceChildren(...hepsi.sort((a, b) => (a.bitti || 1e9) - (b.bitti || 1e9)).map((o, n) => {
     const li = document.createElement('div');
-    li.textContent = o.olu ? `💀 ${o.ad} · mistakes: ${o.yanlis}` : `${['🥇', '🥈', '🥉', '🏅'][n] || '🏅'} ${o.ad} · ${o.bitti}s · mistakes: ${o.yanlis}`;
+    li.textContent = o.olu ? `💀 ${o.ad} · mistakes: ${o.yanlis}` : o.bitti ? `${['🥇', '🥈', '🥉', '🏅'][n] || '🏅'} ${o.ad} · ${o.bitti}s · mistakes: ${o.yanlis}`
+      : `🤝 ${o.ad} · saved by the team · mistakes: ${o.yanlis}`;
     return li;
   }));
   $('zafer').style.display = 'flex';
@@ -118,11 +120,13 @@ function sonKontrol(t) {
 // ---------- döngü ----------
 let once = performance.now();
 const isiklar = alevler;   // en yakın 3 meşaleye gerçek ışık verilir
+let sonBayrak = 0;
 function dongu(t) {
   const dt = Math.min(0.1, (t - once) / 1000); once = t;
   hizAyarla(t);
   uzakOyunculariGuncelle(dt, t, bakisAyarla, canlandir, kamera);
   for (const f of kareler) f(dt, t);
+  if (G.bayrak !== sonBayrak) { sonBayrak = G.bayrak; hud(); }   // arkadaşın aldığı anahtar, kol vb. hemen görünsün
   if (G.ekran) ekranKare(dt, t); else { oyuncuKamerasi(dt); yayinla(t); }
   okGuncelle(t);
   sonKontrol(t);
@@ -130,7 +134,7 @@ function dongu(t) {
   document.body.classList.toggle('olu', !G.ekran && durum.olu);
   $('bIzle').style.display = !G.ekran && durum.olu && !durum.acik && !bitisGosterildi ? 'block' : 'none';
 
-  fener.position.copy(kamera.position); fener.intensity = G.ekran && !G.takip ? 0 : durum.merdiven >= 0 ? 3 : 10;   // dar nişte fener gözü almasın
+  fener.position.copy(kamera.position); fener.intensity = G.ekran && !G.takip ? 0 : durum.merdiven >= 0 ? 3 : G.konusan && !G.konusan.azrail ? 4 : 10;   // dar nişte ve yakın planda fener gözü almasın
   for (const a of isiklar) { const f = 1 + 0.09 * Math.sin(t / 90 + a.faz) + 0.06 * Math.sin(t / 37 + a.faz * 3); a.s.scale.set(a.b * f, a.b * 1.3 * f, 1); }
   const ileriZ = 3 * Math.cos(kamera.rotation.y);
   const yakin = isiklar.map(a => [(a.x - kamera.position.x) ** 2 + (a.y - kamera.position.y) ** 2 + (a.z - kamera.position.z + ileriZ) ** 2, a]).sort((a, b) => a[0] - b[0]);
@@ -140,7 +144,7 @@ function dongu(t) {
 
 async function basla() {
   await Promise.all([karakterHazirla(), modelYukle(['fici', 'mangal', 'kafatasi', 'kafes', 'mesale']), azrailHazirla(), bossHazirla()]);
-  kur(); hapisKur(); esyaKur(); bulmacaKur(); tuzakKur(); npcKur(); bossKur(); sorguKur(); kontrolKur();
+  kur(); hapisKur(); esyaKur(); bulmacaKur(); fonetikKur(); anahtarKur(); tuzakKur(); npcKur(); bossKur(); sorguKur(); kontrolKur();
   renderer.setAnimationLoop(dongu);
   $('ust').textContent = '';
   $('bKapat').onclick = () => { $('zafer').style.display = 'none'; $('ust').style.display = ''; if (!G.ekran) arayuz(true); };
@@ -153,6 +157,6 @@ async function basla() {
   else if (P.has('test')) { G.tek = true; oyuncuBaslat(); }
   else $('menu').style.display = 'flex';
   // tarayıcı testleri için
-  window.oyun = { durum, G, renderer, sahne, digerleri, kamera, bayrakVar, bayrakKoy, npcler, golem: golemBilgi, golemCan, eylem };
+  window.oyun = { durum, G, renderer, sahne, digerleri, kamera, bayrakVar, bayrakKoy, npcler, golem: golemBilgi, golemCan, eylem, tuzakYani };
 }
 basla().catch(e => { console.error(e); $('ust').textContent = 'Error: ' + e.message; });

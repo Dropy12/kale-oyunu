@@ -26,6 +26,9 @@ button{cursor:pointer}
 #golem .cubuk{height:12px;background:#000b;border:1px solid #fff5;border-radius:6px;overflow:hidden;margin-top:3px}
 .isaret{position:fixed;left:0;top:0;padding:3px 9px;border-radius:10px;border:2px solid #fff;color:#fff;font-size:15px;font-weight:800;white-space:nowrap;pointer-events:none}
 #golemIc{height:100%;width:100%;background:#d9702a;transition:width .2s}
+#golem.guclu{color:#ff8a6a}#golem.guclu #golemIc{background:#e0301e}
+#diyalog.golem #isim{background:#6b5a44}#diyalog.golem #kutu{background:#221d18f5;color:#f3e9d6;border-color:#8c7a5c}
+#diyalog.golem #secenekler button{background:#3a3128;color:#fff3df;border-color:#8c7a5c}
 @media (orientation:portrait){#golem{top:104px;width:70vw}}
 body.olu #joy,body.olu #tuslar,body.olu #canta,body.olu #envanter{display:none!important}
 #karart{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .4s;z-index:6}
@@ -87,11 +90,11 @@ body.ekran #diyalog{left:250px;right:0}body.ekran #portre{position:static;height
 <div id="golem">Stone Golem<div class="cubuk"><div id="golemIc"></div></div></div>
 <button id="canta" style="display:none">🎒 <span id="cantaSayi">0</span></button>
 <button id="bTam" title="Full screen">⛶</button>
-<div id="envanter"><b>Inventory</b><div><span>🗝️ Key × <span id="yAnahtar">0</span><br><small>Opens the prison cell</small></span><button id="kullanAnahtar">Use</button></div><div><span>🧪 Potion × <span id="yIksir">0</span><br><small>+50 health</small></span><button id="kullanIksir">Use</button></div><div id="eSap"><span>⚙️ Lever handle<br><small>Fits the broken switch</small></span></div><div id="eKilic"><span>🗡️ Sword<br><small>Hits the golem harder</small></span></div><div id="eTotem"><span>🗿 Revival totem<br><small>Saves you from the Reaper once</small></span></div></div>
+<div id="envanter"><b>Inventory</b><div><span>🗝️ Key × <span id="yAnahtar">0</span><br><small>Opens the prison cell. One for the whole party, never breaks</small></span><button id="kullanAnahtar">Use</button></div><div><span>🧪 Potion × <span id="yIksir">0</span><br><small>+50 health</small></span><button id="kullanIksir">Use</button></div><div id="eSap"><span>⚙️ Lever handle<br><small>Fits the broken switch</small></span></div><div id="eKilic"><span>🗡️ Sword<br><small>Hits the golem harder</small></span></div><div id="eTotem"><span>🗿 Revival totem<br><small>Saves you from the Reaper once</small></span></div></div>
 <div id="emoteMenu"></div>
 <div id="duyuru"></div>
 <div id="kan"></div>
-<div class="perde" id="zafer"><h1>🏆 Everyone escaped!</h1><div id="sonuc"></div><button id="bKapat">Close</button></div>
+<div class="perde" id="zafer"><h1>🏆 Your party escaped!</h1><div id="sonuc"></div><button id="bKapat">Close</button></div>
 <div id="isaretler"></div>
 <div id="karart"></div>
 <button id="bIzle">👁 Watch a friend</button>
@@ -111,7 +114,7 @@ body.ekran #diyalog{left:250px;right:0}body.ekran #portre{position:static;height
   <div id="secim"></div>
   <button id="bGir">Enter the dungeon</button>
 </div>
-<script src="sorular.js?v=6"></script>
-<script src="game.js?v=6"></script>
+<script src="sorular.js?v=7"></script>
+<script src="game.js?v=7"></script>
 </body>
 </html>

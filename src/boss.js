@@ -1,20 +1,26 @@
-// Golem dövüşü: tek bir oyuncunun cihazı golemi yönetir, herkes hasarı kendi konumuna göre alır
+// Golem dövüşü: tek bir oyuncunun cihazı golemi yönetir, herkes hasarı kendi konumuna göre alır.
+// Canı yarıya inince golem herkese bir soru sorar: biri bilirse sersemler, kimse bilemezse güçlenir.
 import * as THREE from 'three';
 import { clone as iskeletKopyala } from 'three/addons/utils/SkeletonUtils.js';
 import { sahne, kamera } from './sahne.js';
-import { $, G, durum, digerleri, BOLUM, SON, ARENA, BIT, bayrakVar, bayrakKoy, kis, aciFark, kareler, olaylar } from './temel.js';
+import { $, O, G, durum, digerleri, BOLUM, SON, ARENA, BIT, bayrakVar, bayrakKoy, kis, aciFark, kareler, olaylar } from './temel.js';
 import { gltf, modelYukle, carpar } from './yapi.js';
-import { duyur, hud, golemCubugu, kapat } from './arayuz.js';
+import { duyur, hud, golemCubugu, kapat, diyalogAc, portre, metin, dugme, secenekleriSil } from './arayuz.js';
+import { cal, oku } from './ses.js';
 import { hasar, korumaVer } from './olum.js';
 import { kimlik, gonderOlay, kaydet, sayi } from './ag.js';
 
 const Z0 = BOLUM[ARENA].z0, BASLANGIC = { x: 0, z: Z0 - 18 };
+const CAN = 500, SORU_SURESI = 40000;   // oyuncu başına can, golemin sorusuna ayrılan süre
+// normal ve güçlenmiş hali: yürüme hızı, saldırı aralığı, yumruk ve sarsıntı hasarı
+const GUC = [{ hiz: 2.4, aralik: 2600, yumruk: 35, sarsinti: 30 }, { hiz: 3.1, aralik: 2100, yumruk: 49, sarsinti: 42 }];
 export const arenada = (kat, z) => kat === 0 && z < Z0 - 0.8 && z > SON;
 export async function bossHazirla() { await modelYukle(['golem', 'golem_Flying_Idle', 'golem_Punch', 'golem_Headbutt', 'golem_HitReact', 'golem_Death', 'kilic']); }
 
-const golem = { x: BASLANGIC.x, z: BASLANGIC.z, yaw: 0, hx: BASLANGIC.x, hz: BASLANGIC.z, hyaw: 0, no: 0, tur: 'vur', an: -1e9, vurdu: true, sonraki: 0, savasta: false };
+const golem = { x: BASLANGIC.x, z: BASLANGIC.z, yaw: 0, hx: BASLANGIC.x, hz: BASLANGIC.z, hyaw: 0, no: 0, tur: 'vur', an: -1e9, vurdu: true, sonraki: 0, sersem: 0, savasta: false };
 const hasarlar = new Map();   // oyuncu -> bu denemede verdiği hasar
 let model, govde, mx, eylem = {}, disk, halka, silah, sallama = -1e9, sonVurus = -1e9, sonYayin = 0, odulVerildi = false;
+let taslar = [], golemResmi = null, soruAn = 0, sonEvre = 0;
 
 const savascilar = () => {
   const l = [];
@@ -23,9 +29,10 @@ const savascilar = () => {
   return l;
 };
 export const golemCan = () => {
-  const maks = 220 * Math.max(1, digerleri.size + (G.ekran ? 0 : 1));
+  const maks = CAN * Math.max(1, digerleri.size + (G.ekran ? 0 : 1));
   let toplam = durum.hasarVerilen; for (const v of hasarlar.values()) toplam += v;
-  return { maks, kalan: bayrakVar(BIT.BOSS) ? 0 : Math.max(0, maks - toplam) };
+  const sifa = durum.evre === 2 ? maks * 0.3 : 0;   // soruyu kimse bilemediyse canının bir kısmı geri gelir
+  return { maks, kalan: bayrakVar(BIT.BOSS) ? 0 : Math.max(0, Math.min(maks, maks + sifa - toplam)) };
 };
 export const golemBilgi = golem;
 
@@ -38,9 +45,10 @@ function oynat(ad, sure) {
 const bekle = () => eylem.Flying_Idle.reset().setEffectiveWeight(1).fadeIn(0.25).play();
 function saldiriBasla(tur) { golem.tur = tur; golem.an = performance.now(); golem.vurdu = false; oynat(tur === 'vur' ? 'Punch' : 'Headbutt', 1.8); }
 
+const denemeyeGec = n => { durum.deneme = n; durum.hasarVerilen = 0; durum.evre = 0; durum.golemCevap = 0; hasarlar.clear(); };
 function yeniden(n) {
   if (n <= durum.deneme) return;
-  durum.deneme = n; durum.hasarVerilen = 0; hasarlar.clear();
+  denemeyeGec(n);
   Object.assign(golem, { x: BASLANGIC.x, z: BASLANGIC.z, hx: BASLANGIC.x, hz: BASLANGIC.z, yaw: 0, hyaw: 0, savasta: false });
   if (!G.ekran && (durum.olu || arenada(durum.kat, durum.z))) {
     if (durum.acik) kapat();
@@ -53,7 +61,7 @@ function yeniden(n) {
 export const vurabilir = () => !G.ekran && !durum.olu && !durum.azrail && !bayrakVar(BIT.BOSS) && arenada(durum.kat, durum.z);
 export function saldir() {
   const t = performance.now();
-  if (!vurabilir() || durum.acik || G.kilit || t - sonVurus < 550) return;
+  if (!vurabilir() || durum.acik || G.kilit || durum.evre === 1 || t - sonVurus < 550) return;
   sonVurus = sallama = t; durum.saldiriNo++;
   const dx = golem.x - durum.x, dz = golem.z - durum.z;
   if (Math.hypot(dx, dz) > 3.8 || Math.abs(aciFark(Math.atan2(dx, dz), Math.atan2(-Math.sin(durum.yaw), -Math.cos(durum.yaw)))) > 0.95) return;
@@ -75,6 +83,34 @@ function tasaCevir(tex) {
   x.putImageData(d, 0, 0); tex.image = c; tex.needsUpdate = true;
 }
 
+// golemin kendi modelinden diyalog portresi çizer
+function golemPortresi() {
+  const r = new THREE.WebGLRenderer({ alpha: true, antialias: true }); r.setSize(384, 384, false);
+  const s = new THREE.Scene(); s.add(new THREE.HemisphereLight(0xdfe8ff, 0x5a4634, 3));
+  const l = new THREE.DirectionalLight(0xffb070, 3); l.position.set(2, 2, 3); s.add(l);
+  const o = iskeletKopyala(gltf.golem.scene), m = new THREE.AnimationMixer(o);
+  m.clipAction(gltf.golem_Flying_Idle.animations[0]).play(); m.update(0.4); s.add(o); o.updateMatrixWorld(true);
+  const b = new THREE.Box3().setFromObject(o), orta = b.getCenter(new THREE.Vector3()), boy = b.getSize(new THREE.Vector3());
+  const k = new THREE.PerspectiveCamera(30, 1, 0.01, 1000), uzak = Math.max(boy.x, boy.y) * 0.5 / Math.tan(15 * Math.PI / 180);
+  k.position.set(orta.x, orta.y + boy.y * 0.08, b.max.z + uzak * 0.85); k.lookAt(orta);
+  r.render(s, k); const adres = r.domElement.toDataURL(); r.dispose(); r.forceContextLoss();
+  return adres;
+}
+function golemSor() {
+  const no = durum.deneme % O.golemSorulari.length, s = O.golemSorulari[no];
+  if (durum.acik) kapat();
+  diyalogAc('Stone Golem', 'golem'); durum.soru = 200 + no; portre(golemResmi || null);
+  metin(`${s.soru}\n⚠️ If nobody knows, I grow STRONGER!`);
+  s.ses ? cal(s.ses) : oku(s.soru, true, 0.2);
+  s.cevaplar.forEach((c, n) => dugme(`${'ABCD'[n]}) ${c}`, () => {
+    secenekleriSil(); durum.soru = -1;
+    if (n + 1 === s.dogru) { durum.golemCevap = 1; metin('"Grrr... ye ken yer Scots."'); }
+    else { durum.golemCevap = 2; metin('"WRONG!" Maybe yer pals ken it...'); }
+    kaydet();
+  }, 'cevap'));
+}
+const kutuAcik = () => durum.acik && $('diyalog').classList.contains('golem');
+
 export function bossKur() {
   model = new THREE.Group(); sahne.add(model);
   const o = iskeletKopyala(gltf.golem.scene); o.updateMatrixWorld(true);
@@ -82,6 +118,8 @@ export function bossKur() {
   o.scale.multiplyScalar(s); o.position.y = 0.45 - k.min.y * s; o.traverse(m => { if (m.isMesh) m.frustumCulled = false; }); model.add(o); govde = o;
   const tas = new Set(); o.traverse(m => { if (m.isMesh && m.material.map) tas.add(m.material); });
   new Set([...tas].map(m => m.map)).forEach(tasaCevir); for (const m of tas) m.color.multiplyScalar(0.72);
+  taslar = [...tas];
+  try { golemResmi = golemPortresi(); } catch (e) { console.warn('golem portrait', e); }   // dövüşün ortasında takılmasın diye baştan çizilir
   mx = new THREE.AnimationMixer(o);
   for (const ad of ['Flying_Idle', 'Punch', 'Headbutt', 'HitReact', 'Death']) eylem[ad] = mx.clipAction(gltf['golem_' + ad].animations[0]);
   eylem.Flying_Idle.play();
@@ -110,11 +148,11 @@ export function bossKur() {
   if (odulVerildi) model.visible = false;
 
   kareler.push((dt, t) => {
-    // deneme numarası herkesle aynı tutulur
-    for (const d of digerleri.values()) if (d.deneme > durum.deneme) { durum.deneme = d.deneme; durum.hasarVerilen = 0; hasarlar.clear(); }
-    for (const [id, d] of digerleri) if (d.deneme === durum.deneme) hasarlar.set(id, Math.max(hasarlar.get(id) || 0, d.hasar));
+    // deneme numarası ve sorunun evresi (0 sorulmadı, 1 soruluyor, 2 güçlendi, 3 bilindi) herkesle aynı tutulur
+    for (const d of digerleri.values()) if (d.deneme > durum.deneme) denemeyeGec(d.deneme);
+    for (const [id, d] of digerleri) if (d.deneme === durum.deneme) { hasarlar.set(id, Math.max(hasarlar.get(id) || 0, d.hasar)); durum.evre = Math.max(durum.evre, d.evre); }
     const olu = !!bayrakVar(BIT.BOSS), liste = olu ? [] : savascilar(), can = golemCan();
-    if (!olu && can.kalan === 0 && liste.length) bayrakKoy(BIT.BOSS);
+    if (!olu && can.kalan === 0 && liste.length) { bayrakKoy(BIT.BOSS); if (kutuAcik()) kapat(); }
     if (bayrakVar(BIT.BOSS) && !odulVerildi) {
       odulVerildi = true; oynat('Death', 1.4); disk.visible = halka.visible = false;
       if (!G.ekran && !durum.olu) durum.para += 50;
@@ -126,14 +164,25 @@ export function bossKur() {
 
     if (!olu && liste.length) {
       if (!golem.savasta) { golem.savasta = true; golem.sonraki = t + 3500; if (!G.ekran && arenada(durum.kat, durum.z)) duyur('⚔️ The Golem wakes! Dodge the red zones, jump the shockwave.', 4000); }
+      const ben = liste.find(a => a.id === kimlik);
+      if (ben && durum.evre === 0 && can.kalan <= can.maks / 2) durum.evre = 1;
+      if (durum.evre === 1) {
+        if (!soruAn) { soruAn = t; golem.vurdu = true; oynat('Headbutt', 1.6); }
+        if (ben && !durum.golemCevap && !kutuAcik() && !G.kilit) golemSor();
+        const cevabi = a => a.id === kimlik ? durum.golemCevap : digerleri.get(a.id)?.golemCevap;
+        if (durum.golemCevap === 1 || [...digerleri.values()].some(d => d.deneme === durum.deneme && d.golemCevap === 1)) durum.evre = 3;
+        else if (ben && (liste.every(a => cevabi(a) === 2) || t - soruAn > SORU_SURESI)) durum.evre = 2;
+        if (kutuAcik()) $('isim').textContent = `Stone Golem · ${Math.max(0, Math.ceil((SORU_SURESI - (t - soruAn)) / 1000))}s`;
+      }
+      const guc = GUC[durum.evre === 2 ? 1 : 0], donuk = durum.evre === 1 || t < golem.sersem;
       const yonetici = liste.map(a => a.id).sort()[0] === kimlik;
       if (yonetici) {
         const h = liste.reduce((a, b) => Math.hypot(a.x - golem.x, a.z - golem.z) < Math.hypot(b.x - golem.x, b.z - golem.z) ? a : b);
-        const dx = h.x - golem.x, dz = h.z - golem.z, d = Math.hypot(dx, dz), mesgul = t - golem.an < 1800;
+        const dx = h.x - golem.x, dz = h.z - golem.z, d = Math.hypot(dx, dz), mesgul = donuk || t - golem.an < 1800;
         if (!mesgul) golem.yaw += aciFark(Math.atan2(dx, dz), golem.yaw) * Math.min(1, dt * 4);
-        if (!mesgul && d > 2.7) { golem.x = kis(golem.x + dx / d * 2.1 * dt, -7.5, 7.5); golem.z = kis(golem.z + dz / d * 2.1 * dt, SON + 3, Z0 - 3); }
+        if (!mesgul && d > 2.7) { golem.x = kis(golem.x + dx / d * guc.hiz * dt, -7.5, 7.5); golem.z = kis(golem.z + dz / d * guc.hiz * dt, SON + 3, Z0 - 3); }
         const sars = (golem.no + 1) % 4 === 0;
-        if (!mesgul && t > golem.sonraki && d < (sars ? 8 : 3.8)) { golem.no++; golem.sonraki = t + 3200; saldiriBasla(sars ? 'sarsinti' : 'vur'); }
+        if (!mesgul && t > golem.sonraki && d < (sars ? 8 : 3.8)) { golem.no++; golem.sonraki = t + guc.aralik; saldiriBasla(sars ? 'sarsinti' : 'vur'); }
         if (t - sonYayin > 120) { sonYayin = t; gonderOlay({ olay: 'boss', x: +golem.x.toFixed(2), z: +golem.z.toFixed(2), y: +golem.yaw.toFixed(2), n: golem.no, s: golem.tur }); }
         golem.hx = golem.x; golem.hz = golem.z; golem.hyaw = golem.yaw;
       } else {
@@ -143,10 +192,9 @@ export function bossKur() {
       const gecen = t - golem.an, vur = golem.tur === 'vur';
       if (!golem.vurdu && gecen > (vur ? 950 : 1150)) {
         golem.vurdu = true;
-        const ben = liste.find(a => a.id === kimlik);
         if (ben && gecen < 2000) {
           const d = Math.hypot(durum.x - golem.x, durum.z - golem.z);
-          if (vur ? d < 3.9 && Math.abs(aciFark(Math.atan2(durum.x - golem.x, durum.z - golem.z), golem.yaw)) < 1.25 : d < 8.5 && durum.h < 0.4) hasar(vur ? 25 : 20);
+          if (vur ? d < 3.9 && Math.abs(aciFark(Math.atan2(durum.x - golem.x, durum.z - golem.z), golem.yaw)) < 1.25 : d < 8.5 && durum.h < 0.4) hasar(vur ? guc.yumruk : guc.sarsinti);
         }
       }
       // golemin içinden geçilmesin
@@ -160,12 +208,25 @@ export function bossKur() {
       disk.material.opacity = halka.material.opacity = 0.18 + 0.2 * Math.abs(Math.sin(t / 90));
     } else if (!olu) { golem.savasta = false; disk.visible = halka.visible = false; }
 
+    // sorunun sonucu
+    if (durum.evre !== 1) soruAn = 0;
+    if (durum.evre !== sonEvre) {
+      sonEvre = durum.evre;
+      if (durum.evre >= 2 && !olu) {
+        if (kutuAcik()) kapat();
+        golem.vurdu = true; golem.sonraki = t + 2500; golem.sersem = durum.evre === 3 ? t + 5000 : 0;
+        if (G.oyunda) duyur(durum.evre === 2 ? '🔥 Nobody knew it! The Golem grows STRONGER!' : '✨ Correct! The Golem is stunned!', 4000);
+      }
+    }
+    const guclu = durum.evre === 2 && !olu;
+    model.scale.setScalar(guclu ? 1.14 : 1);
+    for (const m of taslar) m.emissive.setRGB(guclu ? 0.22 + 0.1 * Math.sin(t / 130) : 0, guclu ? 0.03 : 0, 0);
     model.position.set(golem.x, 0, golem.z); model.rotation.y = golem.yaw;
     const azrailli = durum.azrail || !!digerleri.get(G.takip)?.azrail;   // Azrail sahnesinde (kendi ya da izlenen oyuncunun) golem görüşü kapatmasın
     govde.visible = !azrailli; if (azrailli) disk.visible = halka.visible = false;
     if (model.visible && (G.ekran || Math.abs(kamera.position.z - golem.z) < 45)) mx.update(dt);
     const benArenada = !G.ekran && arenada(durum.kat, durum.z);
-    golemCubugu(!bayrakVar(BIT.BOSS) && golem.savasta && (benArenada || G.ekran || durum.olu) ? can.kalan / can.maks : null);
+    golemCubugu(!bayrakVar(BIT.BOSS) && golem.savasta && (benArenada || G.ekran || durum.olu) ? golemCan().kalan / can.maks : null, guclu);
 
     // eldeki silah ve vuruş hareketi
     silah.visible = G.oyunda && vurabilir() && !durum.acik;

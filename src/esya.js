@@ -1,18 +1,19 @@
 // Eşyalar ve ekonomi: sandıklar, iksir, tüccarın dükkânı
 import * as THREE from 'three';
 import { sahne } from './sahne.js';
-import { durum, kareler, etkilesimler } from './temel.js';
+import { durum, KAT, kareler, etkilesimler } from './temel.js';
 import { blok, birlestir, engel, ahsapM, demirM } from './yapi.js';
 import { duyur, hud, dugme } from './arayuz.js';
 import { kaydet } from './ag.js';
 
 // içerik sabit; her oyuncu her sandığı bir kez açar
+// dördüncü değer: kat (-1 = tuzak kapağının altı)
 const SANDIKLAR = [
-  [7.9, -2, 'iksir'], [-7.9, -19, 'anahtar'], [-7.9, -27, 'iksir'], [7.9, -45, 'anahtar'],
-  [-7.9, -50, 'altin'], [7.9, -83.3, 'altin'], [7.9, -101, 'anahtar'], [7.75, -32, 'hazine']
+  [7.9, -2, 'iksir'], [-7.9, -19, 'altin'], [-7.9, -27, 'iksir'], [7.9, -45, 'altin'],
+  [-7.9, -50, 'altin'], [7.9, -83.3, 'altin'], [7.9, -101, 'iksir'], [7.6, -35, 'hazine'], [-8.2, -64, 'altin', -1]
 ];
-function sandik(x, z, don) {
-  const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = don; sahne.add(g);
+function sandik(x, y, z, don) {
+  const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = don; sahne.add(g);
   blok(0, 0.28, 0, 1, 0.55, 0.65, ahsapM, g, 1);
   for (const dx of [-0.38, 0.38]) blok(dx, 0.29, 0, 0.09, 0.58, 0.68, demirM, g, 1);
   const kapak = new THREE.Group(); kapak.position.set(0, 0.56, -0.32); g.add(kapak);
@@ -43,19 +44,17 @@ export function dukkan(yenile) {
 }
 
 export function esyaKur() {
-  const yerler = SANDIKLAR.map(([x, z, ne], n) => {
-    const kapak = sandik(x, z, x > 0 ? -Math.PI / 2 : Math.PI / 2);
-    if (ne !== 'hazine') engel(x, z, 0.75, 1.1);
-    return { id: 's' + n, x, z, ne, kapak };
+  const yerler = SANDIKLAR.map(([x, z, ne, kat = 0], n) => {
+    const kapak = sandik(x, kat * KAT, z, x > 0 ? -Math.PI / 2 : Math.PI / 2);
+    if (ne !== 'hazine') engel(x, z, 0.75, 1.1, { kat });
+    return { id: 's' + n, x, z, ne, kat, kapak };
   });
   etkilesimler.push(() => {
-    if (durum.kat) return null;
-    const a = yerler.find(a => Math.hypot(durum.x - a.x, durum.z - a.z) < 1.8 && !durum.aranan.includes(a.id));
+    const a = yerler.find(a => a.kat === durum.kat && Math.hypot(durum.x - a.x, durum.z - a.z) < 1.8 && !durum.aranan.includes(a.id));
     if (!a) return null;
     return { ad: 'Open the chest', yap: () => {
       durum.aranan.push(a.id);
-      if (a.ne === 'anahtar') { durum.anahtar++; duyur('🗝️ You found a key!'); }
-      else if (a.ne === 'iksir') { durum.iksir++; duyur('🧪 You found a healing potion!'); }
+      if (a.ne === 'iksir') { durum.iksir++; duyur('🧪 You found a healing potion!'); }
       else { const p = a.ne === 'hazine' ? 40 : 15; durum.para += p; duyur(`🪙 You found ${p} coins!`); }
       hud(); kaydet();
     } };

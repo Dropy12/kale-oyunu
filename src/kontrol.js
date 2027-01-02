@@ -34,7 +34,7 @@ export function tamEkran() {
 
 export function kontrolKur() {
   const tuval = renderer.domElement;
-  olaylar.diyalogAcildi = joyBitir;
+  olaylar.diyalogAcildi = olaylar.joyBirak = joyBitir;
   EMOTELER.forEach(([ad, i]) => { const b = document.createElement('button'); b.textContent = ad; b.onclick = () => emote(i); $('emoteMenu').append(b); });
   addEventListener('keydown', e => {
     if (e.target.tagName === 'INPUT') return; tus[e.code] = 1; if (e.repeat) return;

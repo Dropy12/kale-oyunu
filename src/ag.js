@@ -41,12 +41,14 @@ function mesaj(id, yazi) {
   if ((v.sn | 0) !== d.saldiriNo) { d.saldiriNo = v.sn | 0; hareketOynat(d.g, HAREKET.vurus); }
   Object.assign(d, {
     cozulen: sayi(v.c | 0, 0, sorular.length), yanlis, bitti: sayi(v.b | 0, 0, 99999), can: sayi(v.hp | 0, 0, 100),
-    soru: sayi(v.q | 0, -1, 200), elenen: v.w | 0, mahkum: !!v.m, kafesli: !!v.kf, olu: !!v.ol, azrail: !!v.az,
+    soru: sayi(v.q | 0, -1, 299), npc: sayi(v.np ?? -1, -1, 9), evre: sayi(v.ge | 0, 0, 3), golemCevap: sayi(v.gc | 0, 0, 2), elenen: v.w | 0, mahkum: !!v.m, kafesli: !!v.kf, olu: !!v.ol, azrail: !!v.az,
     hasar: sayi(v.dm | 0, 0, 1e5), deneme: sayi(v.dn | 0, 0, 999), kilic: !!v.kl, para: sayi(v.pa | 0, 0, 99999), kat: v.u ? -1 : 0, son: simdi
   });
   d.iz.push({ t: simdi, x: sayi(v.x, -GEN, 17), z: sayi(v.z, SON - 10, 4), h: sayi(v.h, -KAT, 4), y: sayi(v.y, -1e4, 1e4), p: sayi(v.p, -1, 1) });
   if (d.iz.length > 12) d.iz.shift();
   bayrakEkle(v.f | 0);
+  olaylar.parcaGeldi?.(v.pz);
+  olaylar.ilerleme?.(d.cozulen);   // bir kişinin bildiği soru herkese sayılır
 }
 function sil(id) { const d = digerleri.get(id); if (!d) return; sahne.remove(d.g); digerleri.delete(id); if (G.takip === id) G.takip = null; }
 
@@ -80,7 +82,7 @@ export function yayinla(t) {
   const veri = JSON.stringify({ ad: G.ben.ad, k: G.ben.k, x: +durum.x.toFixed(2), z: +durum.z.toFixed(2), h: +durum.h.toFixed(2), u: durum.kat ? 1 : 0,
     y: +durum.yaw.toFixed(2), p: +durum.pitch.toFixed(2), c: durum.cozulen, yan: durum.yanlis, b: durum.bitti, f: G.bayrak, hp: durum.can, q: durum.soru, w: durum.elenen,
     m: +durum.mahkum, kf: +durum.kafesli, ol: +durum.olu, az: +durum.azrail, dm: durum.hasarVerilen, dn: durum.deneme, kl: durum.kilic, pa: durum.para,
-    e: durum.emote, en: durum.emoteNo, sn: durum.saldiriNo });
+    e: durum.emote, en: durum.emoteNo, sn: durum.saldiriNo, np: durum.npc, ge: durum.evre, gc: durum.golemCevap, pz: durum.parca });
   if (t - sonGonder < 80 || (veri === sonVeri && t - sonGonder < 1000)) return;
   sonGonder = t; sonVeri = veri; yayinEt(veri);
 }

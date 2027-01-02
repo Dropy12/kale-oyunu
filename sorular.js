@@ -4,7 +4,7 @@ window.OYUN = {
   dogruResimler: ["resimler/dogru1.png", "resimler/dogru2.png", "resimler/dogru3.png"],
   yanlisResim: "resimler/yanlis.png",
   yanlisSesler: ["sesler/yanlis1.mp3", "sesler/yanlis2.mp3", "sesler/yanlis3.mp3"],
-  // Demoman durakları: her durağa kadar toplam kaç soru sorulmuş olacağı (salon, muhafız odası, çukur, gizli oda, tüccar)
+  // Demoman durakları: her durağa kadar toplam kaç soru sorulmuş olacağı (salon, diken odası, labirent, gizli oda, tüccar)
   duraklar: [2, 4, 5, 7, 9],
   // Hizmetçiler. ses: "sesler/maid1_1.mp3" gibi bir dosya koyarsan o çalar, null ise telefonun sesi okur.
   hizmetciler: [
@@ -15,7 +15,7 @@ window.OYUN = {
     { isim: "Isla", satirlar: [
       { yazi: "Aye, another visitor! Ye look a bit lost.", ses: null },
       { yazi: "'Cannae' means cannot, and 'dinnae' means do not. Dinnae forget!", ses: null },
-      { yazi: "The gate only opens when ye've answered everything.", ses: null } ] },
+      { yazi: "Jump the stanes, and dinnae fall on the spikes!", ses: null } ] },
     { isim: "Eilidh", satirlar: [
       { yazi: "Ye've come a long way. No bad at all!", ses: null },
       { yazi: "It's dreich outside, grey and wet. Ye're better off in here.", ses: null },
@@ -23,8 +23,8 @@ window.OYUN = {
   ],
   muhafiz: { isim: "Angus", satirlar: [
       { yazi: "Halt! Answer wrong, and intae the cell ye go.", ses: null },
-      { yazi: "A key? Search the chests, the barrels, even the old bones.", ses: null },
-      { yazi: "Yer pals can open the cell from ootside, if they've a key.", ses: null } ] },
+      { yazi: "A key? There's only the one, on a pillar in the Hall o' Levers.", ses: null },
+      { yazi: "Yon key opens the cell from inside or ootside, and it never breaks.", ses: null } ] },
   tuccar: { isim: "Hamish", satirlar: [
       { yazi: "Welcome, welcome! Braw goods for braw folk.", ses: null },
       { yazi: "A golem waits beyond that gate. Ye'll want something sharp.", ses: null },
@@ -55,6 +55,15 @@ window.OYUN = {
       ses: null, dogru: 1, cevaplar: ["Answer A (correct)", "Answer B", "Answer C", "Answer D"] },
     { soru: "[Placeholder 9] Write your own question here. The correct answer is C.",
       ses: null, dogru: 3, cevaplar: ["Answer A", "Answer B", "Answer C (correct)", "Answer D"] }
+  ],
+  // Golem dövüşün ortasında (canı yarıya inince) herkese sorar; kimse bilemezse güçlenir
+  golemSorulari: [
+    { soru: "I am made o' STANE! What does the Scots word 'stane' mean?",
+      ses: null, dogru: 2, cevaplar: ["Sand", "Stone", "Steel", "Wood"] },
+    { soru: "Do ye KEN who I am? What does the Scots word 'ken' mean?",
+      ses: null, dogru: 3, cevaplar: ["To run", "To sleep", "To know", "To sing"] },
+    { soru: "Yer sword is BRAW, but it willnae save ye! What does 'braw' mean?",
+      ses: null, dogru: 1, cevaplar: ["Fine or good", "Old and rusty", "Very heavy", "Broken"] }
   ],
   // Azrail'in boss dövüşünde ölünce sorduğu sorular (yer tutucu, rastgele biri sorulur)
   azrailSorulari: [

@@ -1,13 +1,13 @@
-// Şalter salonu: merdivenler, oyuklardaki şalterler, itilen sandık, eksik kol, gizli duvar
+// Şalter salonu: merdivenler, oyuklardaki şalterler, itilen sandık, eksik kol, gizli duvar (kol için: fonetik.js)
 import * as THREE from 'three';
 import { sahne } from './sahne.js';
-import { G, durum, BIT, bayrakVar, bayrakKoy, salterSayisi, olaylar, kareler, etkilesimler } from './temel.js';
-import { blok, birlestir, engel, koy, ahsapM, demirM } from './yapi.js';
+import { G, durum, BIT, bayrakVar, bayrakKoy, salterSayisi, sapVar, olaylar, kareler, etkilesimler } from './temel.js';
+import { blok, birlestir, engel, ahsapM, demirM } from './yapi.js';
 import { NIS, gizliDuvar } from './harita.js';
 import { duyur, hud } from './arayuz.js';
 import { kaydet } from './ag.js';
 
-const TEPE = 1.75, KUTU = { x: 7.5, z1: -79, z2: -81.5 }, FICI = { x: -7.9, z: -95 };
+const TEPE = 1.75, KUTU = { x: 7.5, z1: -79, z2: -81.5 };
 const taban = n => ({ x: n.yan * 8.25, z: n.z, yaw: -n.yan * Math.PI / 2 });
 let tirmanis = null;   // { hedef: 1 yukarı, 0 aşağı; t }
 
@@ -43,25 +43,20 @@ export function bulmacaKur() {
   engel(KUTU.x, KUTU.z1, 1.3, 1.3, { aktif: () => !bayrakVar(BIT.SANDIK) });
   engel(KUTU.x, KUTU.z2, 1.3, 1.3, { aktif: () => !!bayrakVar(BIT.SANDIK) });
 
-  // eksik şalter kolu bu fıçıda
-  koy('fici', FICI.x, 0, FICI.z, 1.2, 2); engel(FICI.x, FICI.z, 1, 1);
-
   etkilesimler.push(() => {
     if (durum.kat) return null;
     const i = durum.merdiven;
     if (i >= 0) {
       if (bayrakVar(BIT.SALTER + i)) return { ad: 'Climb down', yap: merdivendenIn };
-      if (i === 2 && !durum.sap) return { ad: 'The handle is missing! Climb down', yap: merdivendenIn };
+      if (i === 2 && !sapVar()) return { ad: 'The handle is missing (solve the wall puzzle). Climb down', yap: merdivendenIn };
       return { ad: 'Pull the switch', yap: () => {
-        bayrakKoy(BIT.SALTER + i); if (i === 2) durum.sap = 0;
+        bayrakKoy(BIT.SALTER + i);
         duyur(`Switch pulled (${salterSayisi()}/3)`); navigator.vibrate?.(60); hud(); kaydet();
         setTimeout(merdivendenIn, 700);
       } };
     }
     if (!bayrakVar(BIT.SANDIK) && Math.hypot(durum.x - KUTU.x, durum.z - KUTU.z1) < 2)
       return { ad: 'Push the crate', yap: () => { bayrakKoy(BIT.SANDIK); duyur('You pushed the crate aside.'); kaydet(); } };
-    if (!durum.sap && !bayrakVar(BIT.SALTER + 2) && Math.hypot(durum.x - FICI.x, durum.z - FICI.z) < 1.8)
-      return { ad: 'Search the barrel', yap: () => { durum.sap = 1; duyur('⚙️ You found the missing lever handle!'); hud(); kaydet(); } };
     const n = NIS.findIndex((n, i) => !bayrakVar(BIT.SALTER + i) && (i !== 1 || bayrakVar(BIT.SANDIK)) && Math.hypot(durum.x - taban(n).x, durum.z - n.z) < 1.3);
     return n < 0 ? null : { ad: 'Climb the ladder', yap: () => merdiveneCik(n) };
   });

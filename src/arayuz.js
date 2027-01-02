@@ -1,5 +1,5 @@
 // Ekrandaki yazılar, envanter sayıları, görsel roman diyalog kutusu ve efektler
-import { $, durum, G, sorular, siradakiDurak, bayrakVar, salterSayisi, BIT, SON, olaylar } from './temel.js';
+import { $, durum, G, sorular, siradakiDurak, bayrakVar, salterSayisi, anahtarVar, sapVar, BIT, SON, olaylar } from './temel.js';
 import { sustur, konusuluyor } from './ses.js';
 
 let ileti = 0;
@@ -7,13 +7,16 @@ export function duyur(yazi, sure = 2600) { const t = $('duyuru'); t.textContent 
 
 function hedefYazisi() {
   if (durum.olu) return 'You have fallen. Watch your friends finish the quest.';
-  if (durum.mahkum) return 'You are in the prison cell! Find a key and unlock the door.';
-  if (durum.bitti) return 'You are out! Waiting for your teammates...';
+  if (durum.mahkum) return anahtarVar() ? 'You are in the prison cell! Use the key on the door.' : `Locked up! The guard lets you out in ${Math.max(0, Math.ceil((25000 - (Date.now() - durum.mahkumAn)) / 1000))}s`;
+  if (durum.bitti) return 'You are out!';
+  if (durum.kat < 0) return 'Trapdoor! Climb the stairs and try the other door.';
   const i = siradakiDurak(), n = sorular.length, say = `${durum.cozulen}/${n}`;
   if (i < 0) return !bayrakVar(BIT.BOSS) ? 'Defeat the Golem!' : durum.z < SON - 1 ? 'Into the light!' : 'Escape through the golden light!';
-  if (i === 2) return durum.kat < 0 ? `You fell! Answer Demoman to get out · ${say}` : `Cross the narrow passage... · ${say}`;
-  if (i === 3 && salterSayisi() < 3) return `Pull the three hidden switches (${salterSayisi()}/3) · ${say}`;
-  return ['Find the "?" in the Great Hall', 'Find the "?" in the Guard Room', '', 'The secret chamber is open! Find the "?"', 'Visit the merchant, then find the "?"'][i] + ` · ${say}`;
+  if (i === 3 && salterSayisi() < 3) {
+    const ek = !bayrakVar(BIT.BULMACA) ? ' · one handle is locked away' : !bayrakVar(BIT.SAP) ? ' · take the handle from the glass case' : '';
+    return `Pull the three hidden switches (${salterSayisi()}/3)${ek} · ${say}`;
+  }
+  return ['Find the "?" in the Great Hall', 'Jump across the spike pit to the "?"', 'Two doors, one safe way... find the "?"', 'The secret chamber is open! Find the "?"', 'Visit the merchant, then find the "?"'][i] + ` · ${say}`;
 }
 export function hud() {
   if (G.ekran) return;
@@ -21,9 +24,9 @@ export function hud() {
   $('canIc').style.width = durum.can + '%';
   $('canYazi').textContent = '❤ ' + durum.can;
   $('paraYazi').textContent = '🪙 ' + durum.para;
-  $('cantaSayi').textContent = durum.anahtar + durum.iksir + durum.sap + durum.kilic + durum.totem;
-  $('yAnahtar').textContent = durum.anahtar; $('yIksir').textContent = durum.iksir;
-  $('eSap').style.display = durum.sap ? '' : 'none';
+  $('cantaSayi').textContent = +anahtarVar() + durum.iksir + +sapVar() + durum.kilic + durum.totem;
+  $('yAnahtar').textContent = +anahtarVar(); $('yIksir').textContent = durum.iksir;
+  $('eSap').style.display = sapVar() ? '' : 'none';
   $('eKilic').style.display = durum.kilic ? '' : 'none';
   $('eTotem').style.display = durum.totem ? '' : 'none';
 }
@@ -42,7 +45,7 @@ export function diyalogAc(isim, tema = '') {
   $('ust').style.display = 'none'; arayuz(false); $('emoteMenu').style.display = 'none'; secenekleriSil();
 }
 export function kapat() {
-  sustur(); durum.acik = false; durum.soru = -1; G.konusan = null; $('diyalog').style.display = 'none'; $('ust').style.display = '';
+  sustur(); durum.acik = false; durum.soru = -1; durum.npc = -1; G.konusan = null; $('diyalog').style.display = 'none'; $('ust').style.display = '';
   arayuz(true); olaylar.diyalogKapandi?.(); hud();
 }
 // Demoman konuşurken resmi hafifçe oynar
@@ -54,7 +57,7 @@ export function karart(is, sure = 450) {
   G.kilit = true; const k = $('karart'); k.style.opacity = 1;
   setTimeout(() => { is(); k.style.opacity = 0; G.kilit = false; hud(); }, sure);
 }
-export function golemCubugu(oran) {
-  const c = $('golem'); c.style.display = oran === null ? 'none' : 'block';
+export function golemCubugu(oran, guclu) {
+  const c = $('golem'); c.style.display = oran === null ? 'none' : 'block'; c.classList.toggle('guclu', !!guclu);
   if (oran !== null) $('golemIc').style.width = Math.max(0, oran * 100) + '%';
 }

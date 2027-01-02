@@ -64,7 +64,7 @@ function isaretle(goster) {
 }
 
 let panelImza = '', izleImza = '';
-const durumu = d => d.olu ? ' · 💀 fallen' : d.bitti ? ` · 🏁 ${d.bitti}s` : d.soru >= 100 || d.azrail ? ' · ☠️ facing the Reaper'
+const durumu = d => d.olu ? ' · 💀 fallen' : d.bitti ? ` · 🏁 ${d.bitti}s` : d.soru >= 200 ? " · 🗿 the Golem's riddle" : d.soru >= 100 || d.azrail ? ' · ☠️ facing the Reaper'
   : d.soru >= 0 ? ` · answering Q${d.soru + 1}` : d.mahkum ? ' · 🔒 prison' : d.kafesli ? ' · ⛓️ trapped' : d.kat < 0 ? ' · 🕳️ in the pit'
   : d.r && arenada(d.kat, d.r.z) ? ' · ⚔️ fighting' : '';
 function panel() {
@@ -82,10 +82,11 @@ function izleSoru(t) {
   const imza = d && (d.soru >= 0 || yanlis) ? `${G.takip}|${d.soru}|${d.elenen}|${yanlis}` : '';
   if (imza === izleImza) return; izleImza = imza;
   const kutu = $('diyalog'); kutu.style.display = imza ? 'block' : 'none'; if (!imza) return;
-  const azrail = d.soru >= 100, s = azrail ? O.azrailSorulari[d.soru - 100] : sorular[d.soru];
-  kutu.className = azrail ? 'azrail' : 'demoman'; secenekleriSil();
-  $('isim').textContent = `${azrail ? 'The Grim Reaper' : 'Demoman'} → ${d.ad}`;
-  portre(azrail ? null : yanlis ? O.yanlisResim : O.soruResmi);
+  const golem = d.soru >= 200, azrail = !golem && d.soru >= 100;
+  const s = golem ? O.golemSorulari[d.soru - 200] : azrail ? O.azrailSorulari[d.soru - 100] : sorular[d.soru];
+  kutu.className = golem ? 'golem' : azrail ? 'azrail' : 'demoman'; secenekleriSil();
+  $('isim').textContent = `${golem ? 'Stone Golem' : azrail ? 'The Grim Reaper' : 'Demoman'} → ${d.ad}`;
+  portre(golem || azrail ? null : yanlis ? O.yanlisResim : O.soruResmi);
   if (yanlis || !s) return metin(`${d.ad} gave a wrong answer and goes to prison!`);
   metin(s.soru);
   s.cevaplar.forEach((c, n) => dugme(`${d.elenen & (1 << n) ? '✗ ' : ''}${'ABCD'[n]}) ${c}`, () => {}).disabled = !!(d.elenen & (1 << n)));

@@ -1,4 +1,4 @@
-// Oyuncu ve NPC modelleri: giydirme, animasyon karışımı, kafa bakışı, ağız hareketi
+// Oyuncu ve NPC modelleri: giydirme, animasyon karışımı, kafa bakışı, göz teması, çene hareketi
 import * as THREE from 'three';
 import { clone as iskeletKopyala } from 'three/addons/utils/SkeletonUtils.js';
 import { sahne } from './sahne.js';
@@ -52,7 +52,7 @@ function agizHazirla(ad) {
     const taban = ten.applyBoneTransform(i, v.clone()), m = [];
     for (let k = 0; k < 3; k++) { t.copy(v); t.setComponent(k, t.getComponent(k) + 1); ten.applyBoneTransform(i, t).sub(taban); m.push(t.x, t.y, t.z); }
     J.set(m[0], m[3], m[6], m[1], m[4], m[7], m[2], m[5], m[8]).premultiply(dunya).invert();
-    d.set(0, -0.012 * agirlik, -0.003 * agirlik).applyMatrix3(J);
+    d.set(0, -0.013 * agirlik, -0.002 * agirlik).applyMatrix3(J);
     fark.set([d.x, d.y, d.z], i * 3);
   }
   const hedefler = g.morphAttributes.position || [];
@@ -61,10 +61,9 @@ function agizHazirla(ad) {
   g.morphAttributes.position = [...hedefler, new THREE.Float32BufferAttribute(fark, 3)];
   if (g.morphAttributes.normal) g.morphAttributes.normal = [...g.morphAttributes.normal, new THREE.Float32BufferAttribute(new Float32Array(n * 3), 3)];
   ten.morphTargetDictionary = undefined; ten.updateMorphTargets();
-  agizBilgi[ad] = { sira: hedefler.length, yer: new THREE.Vector3(0, agizY - 0.003, agizZ + 0.0015) };
+  agizBilgi[ad] = { sira: hedefler.length };
 }
 
-const agizM = new THREE.MeshBasicMaterial({ color: 0x2a0c0c });
 export function karakter(t, { agiz = false } = {}) {
   const grup = new THREE.Group(), mikser = [], agizlar = [];
   for (const [ad, boyali] of [[t.bas], [t.govde, true], [t.sac]]) {
@@ -73,26 +72,23 @@ export function karakter(t, { agiz = false } = {}) {
     o.traverse(m => { if (!m.isMesh) return; m.frustumCulled = false;
       if (/Hair|brow/i.test(m.material.name)) { m.material = m.material.clone(); m.material.color.set(t.sacRengi); }
       if (boyali && /Peasant|Ranger/.test(m.material.name)) { m.material = m.material.clone(); m.material.color.set(t.ton); } });
-    if (agiz && agizBilgi[ad]) {
-      const b = agizBilgi[ad]; o.updateMatrixWorld(true);
-      const kafa = o.getObjectByName('Head'), delik = new THREE.Mesh(new THREE.CircleGeometry(0.017, 16), agizM);
-      delik.position.copy(b.yer); delik.scale.set(1, 0.001, 1); o.add(delik); o.updateMatrixWorld(true); kafa.attach(delik);
+    if (agiz && agizBilgi[ad]) {   // konuşurken yalnız çene iner (ağzın içine ayrı bir boşluk çizilmez)
       let ten = null; o.traverse(m => { if (m.isSkinnedMesh && /skin/i.test(m.material.name) && !/eye/i.test(m.material.name)) ten = m; });
-      agizlar.push({ ten, delik, sira: b.sira, olcek: delik.scale.clone() });
+      agizlar.push({ ten, sira: agizBilgi[ad].sira });
     }
     const mx = new THREE.AnimationMixer(o), eylem = klipler.map(k => mx.clipAction(k));
     eylem.forEach((e, i) => { if (SUREKLI.includes(i)) { e.play(); e.setEffectiveWeight(i ? 0 : 1); } });
-    mikser.push({ mx, eylem, boyun: o.getObjectByName('neck_01'), taban: new THREE.Quaternion(), ilk: true }); grup.add(o);
+    // başın yüz yönü: dinlenme pozunda model +Z'ye bakar
+    const kafa = o.getObjectByName('Head'); let ileri = null;
+    if (kafa) { o.updateMatrixWorld(true); ileri = new THREE.Vector3(0, 0, 1).applyQuaternion(kafa.getWorldQuaternion(new THREE.Quaternion()).invert()); }
+    mikser.push({ mx, eylem, boyun: o.getObjectByName('neck_01'), kafa, ileri, taban: new THREE.Quaternion(), ilk: true }); grup.add(o);
   }
-  grup.userData = { mikser, agizlar, yuru: 0, konus: 0, kalan: 0, tek: -1, olu: false, poz: 'ayakta', agiz: 0 };
+  grup.userData = { mikser, agizlar, yuru: 0, konus: 0, kalan: 0, tek: -1, olu: false, poz: 'ayakta', hedef: null, bak: 0, sonHedef: new THREE.Vector3() };
   sahne.add(grup); return grup;
 }
 
 export function agizAc(g, miktar) {
-  for (const a of g.userData.agizlar) {
-    if (a.ten?.morphTargetInfluences) a.ten.morphTargetInfluences[a.sira] = miktar;
-    a.delik.scale.y = a.olcek.y * Math.max(1, miktar * 550);   // 1: kapalı, 550: tam açık (kemik ölçeğinden bağımsız)
-  }
+  for (const a of g.userData.agizlar) if (a.ten?.morphTargetInfluences) a.ten.morphTargetInfluences[a.sira] = miktar;
 }
 
 // bir kereye mahsus hareket (emote, kılıç vuruşu, el hareketi)
@@ -107,6 +103,19 @@ export function olumAyarla(g, olu) {
 }
 
 const q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion(), qe = new THREE.Quaternion(), eksen = new THREE.Vector3();
+const kafaYer = new THREE.Vector3(), yuz = new THREE.Vector3(), yon = new THREE.Vector3(), DUZ = new THREE.Quaternion(), EN_COK = 1.15;
+
+// başı, animasyon ne yaparsa yapsın, verilen noktaya (konuştuğu oyuncunun gözüne) çevirir
+function gozeBak(m, hedef, guc) {
+  m.boyun.updateWorldMatrix(true, true);
+  m.kafa.getWorldPosition(kafaYer); yuz.copy(m.ileri).applyQuaternion(m.kafa.getWorldQuaternion(q2)).normalize();
+  yon.copy(hedef).sub(kafaYer); yon.y -= 0.07; yon.normalize();   // gözler kafa kemiğinin biraz üstünde
+  q1.setFromUnitVectors(yuz, yon);
+  const aci = yuz.angleTo(yon), pay = guc * Math.min(1, EN_COK / (aci || 1));
+  q1.slerp(DUZ, 1 - pay);
+  m.boyun.parent.getWorldQuaternion(q2);
+  m.boyun.quaternion.premultiply(qe.copy(q2).invert().multiply(q1).multiply(q2));
+}
 // gövde yavaş döner, kafa bakılan yönü hemen izler
 export function bakisAyarla(g, yaw, pitch, yuruyor, dt) {
   const u = g.userData; u.govde ??= yaw; const d = aciFark(yaw, u.govde);
@@ -117,6 +126,8 @@ export function canlandir(g, dt, hiz) {
   const u = g.userData; u.yuru += ((hiz > 0.4 && u.poz !== 'oturan' ? 1 : 0) - u.yuru) * Math.min(1, dt * 8);
   u.konus += ((u.konusuyor ? 1 : 0) - u.konus) * Math.min(1, dt * 6);
   u.kalan = Math.max(0, u.kalan - dt);
+  if (u.hedef) u.sonHedef.copy(u.hedef);
+  u.bak += ((u.hedef && !u.olu ? 1 : 0) - u.bak) * Math.min(1, dt * 7);
   const em = u.kalan > 0 && (hiz <= 0.4 || u.tek === HAREKET.vurus) ? Math.min(1, u.kalan * 5) : 0;
   const temel = u.olu ? 0 : 1 - em, [dur, soz] = POZ[u.poz];
   const w = new Array(klipler.length).fill(0);
@@ -130,12 +141,13 @@ export function canlandir(g, dt, hiz) {
     if (!m.boyun) continue;
     m.taban.copy(m.boyun.quaternion); m.ilk = false;
     if (u.olu) continue;
-    // konuşurken başını hafifçe sallar
-    const salla = u.konus * Math.sin(performance.now() / 260) * 0.09;
-    q1.setFromAxisAngle(eksen.set(0, 1, 0), u.basYaw || 0);
-    g.getWorldQuaternion(q2); q1.multiply(qe.setFromAxisAngle(eksen.set(1, 0, 0).applyQuaternion(q2), -(u.basPitch || 0) + salla));
+    // konuşurken başını hafifçe sallar; bir hedefe bakıyorsa genel baş yönü yerine o kullanılır
+    const salla = u.konus * Math.sin(performance.now() / 260) * 0.06, serbest = 1 - u.bak;
+    q1.setFromAxisAngle(eksen.set(0, 1, 0), (u.basYaw || 0) * serbest);
+    g.getWorldQuaternion(q2); q1.multiply(qe.setFromAxisAngle(eksen.set(1, 0, 0).applyQuaternion(q2), -(u.basPitch || 0) * serbest + salla));
     m.boyun.parent.getWorldQuaternion(q2);
     m.boyun.quaternion.premultiply(qe.copy(q2).invert().multiply(q1).multiply(q2));
+    if (u.bak > 0.01 && m.kafa) gozeBak(m, u.sonHedef, u.bak);
   }
 }
 
